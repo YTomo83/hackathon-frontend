@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
+import {LoginForm} from './components/LoginForm/LoginForm'
+import { onAuthStateChanged } from "firebase/auth"
+import { fireAuth } from "./firebase"
 
 type ConnectionTest = {
   id: number
@@ -8,10 +11,17 @@ type ConnectionTest = {
 }
 
 function App() {
+  const [loginUser, setLoginUser] = useState(fireAuth.currentUser)
   const [rows, setRows] = useState<ConnectionTest[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    onAuthStateChanged(fireAuth, user => {
+      setLoginUser(user);
+    });
+  }, []);
 
   async function fetchMessages() {
     setLoading(true)
@@ -80,6 +90,8 @@ function App() {
           </>
         )}
       </section>
+      <LoginForm />
+      {loginUser && <p>ログインしています。</p>}
     </main>
   )
 }
