@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { signOut } from 'firebase/auth'
+import { Link, Route, Routes } from 'react-router'
+import { useAuth } from './auth/authContext'
+import { fireAuth } from './firebase'
+import { LoginPage, RequireAuth } from './routes/AuthRoutes'
+import { paths } from './routes/paths'
 import './App.css'
-import {LoginForm} from './components/LoginForm/LoginForm'
-import { onAuthStateChanged } from "firebase/auth"
-import { fireAuth } from "./firebase"
 
 type ConnectionTest = {
   id: number
@@ -10,18 +13,11 @@ type ConnectionTest = {
   created_at: string
 }
 
-function App() {
-  const [loginUser, setLoginUser] = useState(fireAuth.currentUser)
+function ConnectionCheckPage() {
   const [rows, setRows] = useState<ConnectionTest[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [loaded, setLoaded] = useState(false)
-
-  useEffect(() => {
-    onAuthStateChanged(fireAuth, user => {
-      setLoginUser(user);
-    });
-  }, []);
 
   async function fetchMessages() {
     setLoading(true)
@@ -90,9 +86,68 @@ function App() {
           </>
         )}
       </section>
-      <LoginForm />
-      {loginUser && <p>ログインしています。</p>}
     </main>
+  )
+}
+
+function AppHeader() {
+  const { state } = useAuth()
+  const [error, setError] = useState('')
+
+  async function logOut() {
+    setError('')
+    try {
+      await signOut(fireAuth)
+    } catch {
+      setError('ログアウトに失敗しました。もう一度お試しください。')
+    }
+  }
+
+  const canLogOut = state.status === 'ready' || state.status === 'registering' || state.status === 'registrationFailed'
+
+  return (
+    <header className="app-header">
+      <nav aria-label="メインメニュー">
+        <Link to={paths.home}>トップ</Link>
+        <Link to={paths.sell}>出品する</Link>
+        {state.status === 'signedOut' && <Link to={paths.login}>ログイン</Link>}
+        {canLogOut && <button type="button" onClick={logOut}>ログアウト</button>}
+      </nav>
+      {error && <p role="alert">{error}</p>}
+    </header>
+  )
+}
+
+function PendingActionPage({ title }: { title: string }) {
+  return (
+    <main className="auth-page">
+      <h1>{title}</h1>
+      <p>この機能は準備中です。</p>
+      <Link to={paths.home}>トップに戻る</Link>
+    </main>
+  )
+}
+
+function App() {
+  return (
+    <>
+      <AppHeader />
+      <Routes>
+        <Route path={paths.home} element={<ConnectionCheckPage />} />
+        <Route path={paths.login} element={<LoginPage />} />
+        <Route element={<RequireAuth />}>
+          <Route path={paths.sell} element={<PendingActionPage title="出品する" />} />
+          <Route path={paths.purchase} element={<PendingActionPage title="購入確認" />} />
+          <Route path={paths.purchaseComplete} element={<PendingActionPage title="購入結果" />} />
+        </Route>
+        <Route path="*" element={
+          <main className="auth-page">
+            <h1>ページが見つかりません</h1>
+            <Link to={paths.home}>トップに戻る</Link>
+          </main>
+        } />
+      </Routes>
+    </>
   )
 }
 

@@ -1,37 +1,30 @@
 
-import { signInWithPopup, GoogleAuthProvider, signOut } from "firebase/auth";
-import { fireAuth } from "../../firebase";
+import { useState } from 'react'
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth'
+import { fireAuth } from '../../firebase'
 
-export const LoginForm = () => {
-  // Googleでログインする
-  const signInWithGoogle = () => {
-    const provider = new GoogleAuthProvider();
-    signInWithPopup(fireAuth, provider)
-      .then((res) => {
-        const user = res.user;
-        alert("ログインユーザー: " + user.displayName);
-      })
-      .catch((err) => {
-        const errorMessage = err.message;
-        alert(errorMessage);
-      });
-  };
+export function LoginForm() {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
 
-  // ログアウトする
-  const signOutWithGoogle = () => {
-    signOut(fireAuth)
-      .then(() => {
-        alert("ログアウトしました");
-      })
-      .catch((err) => {
-        alert(err);
-      });
-  };
+  async function signInWithGoogle() {
+    setPending(true)
+    setError('')
+    try {
+      await signInWithPopup(fireAuth, new GoogleAuthProvider())
+    } catch {
+      setError('Googleログインを完了できませんでした。もう一度お試しください。')
+    } finally {
+      setPending(false)
+    }
+  }
 
   return (
     <div>
-      <button onClick={signInWithGoogle}>Googleでログイン</button>
-      <button onClick={signOutWithGoogle}>ログアウト</button>
+      <button type="button" onClick={signInWithGoogle} disabled={pending}>
+        {pending ? 'Googleログイン中…' : 'Googleでログイン'}
+      </button>
+      {error && <p role="alert">{error}</p>}
     </div>
-  );
-};
+  )
+}
