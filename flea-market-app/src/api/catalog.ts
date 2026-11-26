@@ -1,0 +1,119 @@
+import { getApiBaseUrl } from './baseUrl'
+
+export type Category = {
+  id: number
+  code: string
+  name: string
+}
+
+export type ItemSummary = {
+  id: string
+  title: string
+  category: Category
+  price: number
+  item_condition: 'new' | 'like_new' | 'good' | 'fair' | 'for_parts'
+  shipping_fee_payer: 'seller' | 'buyer'
+  status: 'listed' | 'sold'
+  created_at: string
+}
+
+export type ItemDetail = ItemSummary & {
+  seller_id: string
+  description: string
+  ship_from_prefecture_code: number
+  shipping_days_max: 2 | 4 | 7
+  shipping_method: 'small_packet' | 'parcel' | 'large_item_delivery' | 'other'
+}
+
+export type CreateItemRequest = Pick<ItemDetail,
+  'title' | 'description' | 'price' | 'item_condition' | 'ship_from_prefecture_code'
+  | 'shipping_days_max' | 'shipping_fee_payer' | 'shipping_method'
+> & { category_id: number }
+
+export type ItemPage = {
+  items: ItemSummary[]
+  next_cursor: string | null
+}
+
+type ItemPublishFailure = {
+  code: string
+  message: string
+  fields: { field: string; message: string }[]
+}
+
+export class ItemPublishError extends Error {
+  readonly code: string | undefined
+  readonly fields: ItemPublishFailure['fields']
+
+  constructor(message: string, failure?: ItemPublishFailure) {
+    super(failure?.message ?? message)
+    this.code = failure?.code
+    this.fields = Array.isArray(failure?.fields) ? failure.fields : []
+  }
+}
+
+export class CatalogRequestError extends Error {
+  readonly status: number | undefined
+
+  constructor(message: string, status?: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function getCatalog<T>(path: string, signal: AbortSignal): Promise<T> {
+  const baseUrl = getApiBaseUrl()
+  if (baseUrl === undefined) {
+    throw new CatalogRequestError('APIのURLが設定されていません。')
+  }
+
+  // 公開APIなので、ログイン状態やFirebase IDトークンを必要としない。
+  const response = await fetch(`${baseUrl}${path}`, { signal })
+  if (!response.ok) {
+    throw new CatalogRequestError('データを取得できませんでした。', response.status)
+  }
+  return response.json()
+}
+
+export async function getCategories(signal: AbortSignal): Promise<Category[]> {
+  const response = await getCatalog<{ categories: Category[] }>('/categories', signal)
+  return response.categories
+}
+
+export function getItems(categoryId: string | null, cursor: string | null, signal: AbortSignal, limit?: number) {
+  const query = new URLSearchParams()
+  if (categoryId !== null) query.set('category_id', categoryId)
+  if (limit !== undefined) query.set('limit', String(limit))
+  // 前ページのカーソルを加工せず、同じカテゴリ条件で送る。
+  if (cursor !== null) query.set('cursor', cursor)
+  const search = query.size > 0 ? `?${query}` : ''
+  return getCatalog<ItemPage>(`/items${search}`, signal)
+}
+
+export function getItem(itemId: string, signal: AbortSignal) {
+  return getCatalog<ItemDetail>(`/items/${encodeURIComponent(itemId)}`, signal)
+}
+
+export async function publishItem(payload: CreateItemRequest, token: string, signal: AbortSignal): Promise<ItemDetail> {
+  const baseUrl = getApiBaseUrl()
+  if (baseUrl === undefined) {
+    throw new ItemPublishError('APIのURLが設定されていません。')
+  }
+
+  const response = await fetch(`${baseUrl}/items`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal,
+  })
+  if (!response.ok) {
+    const body: { error?: ItemPublishFailure } | null = await response.json().catch(() => null)
+    throw new ItemPublishError('出品を保存できませんでした。', body?.error)
+  }
+
+  const item: ItemDetail | null = await response.json()
+  if (typeof item?.id !== 'string' || !item.id) {
+    throw new ItemPublishError('保存結果を確認できませんでした。商品一覧でご確認ください。')
+  }
+  return item
+}

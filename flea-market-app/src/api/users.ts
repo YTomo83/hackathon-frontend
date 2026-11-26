@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from './baseUrl'
+
 export type AppUser = {
   id: string
   created_at: string
@@ -6,12 +8,12 @@ export type AppUser = {
 export class UserRegistrationError extends Error {}
 
 export async function putCurrentUser(token: string, signal: AbortSignal): Promise<AppUser> {
-  const baseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
-  if (!baseUrl) {
+  const baseUrl = getApiBaseUrl()
+  if (baseUrl === undefined) {
     throw new UserRegistrationError('APIのURLが設定されていません。')
   }
 
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/users/me`, {
+  const response = await fetch(`${baseUrl}/users/me`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${token}` },
     signal,
