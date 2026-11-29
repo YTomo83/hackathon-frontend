@@ -1,6 +1,7 @@
 const shapes = {
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></>,
   heart: <path d="M20.8 4.9a5.2 5.2 0 0 0-7.4 0L12 6.3l-1.4-1.4a5.2 5.2 0 0 0-7.4 7.4l1.4 1.4 7.4 7.4 7.4-7.4 1.4-1.4a5.2 5.2 0 0 0 0-7.4Z" />,
+  cart: <><path d="M2 3h3l2.4 11h11.3l2.3-8H5.7" /><circle cx="9" cy="19" r="1.5" /><circle cx="18" cy="19" r="1.5" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   arrow: <path d="M3 12h17m-6-6 6 6-6 6" />,
   diagonal: <path d="M6 18 18 6M9 6h9v9" />,

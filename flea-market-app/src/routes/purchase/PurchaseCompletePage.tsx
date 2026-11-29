@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { generatePath, Link, useLocation, useNavigationType, useParams } from 'react-router'
 import { getPurchase, PurchaseRequestError, type Purchase } from '../../api/purchases'
 import { useAuth } from '../../auth/authContext'
-import { ItemPhoto } from '../catalog/ItemCards'
+import { ItemPhoto } from '../catalog/ItemPhoto'
 import { itemName, yen } from '../catalog/itemDisplay'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
 import { itemListPath, paths } from '../paths'
@@ -27,7 +27,7 @@ function CompletedPurchase({ purchase }: { purchase: Purchase }) {
           <p className="purchase-current-step">02 購入完了</p>
         </header>
         <section className="purchase-product purchase-product--receipt" aria-labelledby="receipt-item-heading">
-          <ItemPhoto className="purchase-photo" eager />
+          <ItemPhoto src={purchase.cover_image_url} className="purchase-photo" eager />
           <div className="purchase-product-copy">
             <h2 className="purchase-receipt-caption" id="receipt-item-heading">購入した商品</h2>
             {brand && <p className="purchase-kicker">{brand}</p>}
@@ -49,8 +49,8 @@ function CompletedPurchase({ purchase }: { purchase: Purchase }) {
   )
 }
 
-function FetchPurchase({ purchaseId }: { purchaseId: string }) {
-  const load = useCallback((signal: AbortSignal) => getPurchase(purchaseId, signal), [purchaseId])
+function FetchPurchase({ purchaseId, firebaseUid }: { purchaseId: string; firebaseUid: string }) {
+  const load = useCallback((signal: AbortSignal) => getPurchase(purchaseId, firebaseUid, signal), [purchaseId, firebaseUid])
   const { state, retry } = useCatalogRequest(load)
   if (state.status === 'loading') return <PurchaseLoading title={title} />
   if (state.status === 'ready') return <CompletedPurchase purchase={state.data} />
@@ -77,7 +77,7 @@ export function PurchaseCompletePage() {
   return (
     <main className="store-shell purchase-page purchase-complete">
       {purchase ? <CompletedPurchase purchase={purchase} />
-        : <FetchPurchase key={`${state.user.id}/${purchaseId}`} purchaseId={purchaseId} />}
+        : <FetchPurchase key={`${state.firebaseUid}/${purchaseId}`} purchaseId={purchaseId} firebaseUid={state.firebaseUid} />}
     </main>
   )
 }

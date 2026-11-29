@@ -1,0 +1,16 @@
+.item-photo-placeholder {
+  position: relative;
+  display: block;
+  color: var(--muted);
+  background: var(--stone);
+}
+
+.item-photo-placeholder > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  font-size: clamp(11px, 1.2vw, 14px);
+  text-align: center;
+}

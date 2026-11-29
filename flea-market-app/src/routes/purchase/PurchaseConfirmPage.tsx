@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { generatePath, Link, useNavigate, useParams } from 'react-router'
+import { CartRequestError, getCart } from '../../api/cart'
 import { CatalogRequestError, getItem, type ItemDetail } from '../../api/catalog'
 import { confirmPurchase, PurchaseRequestError } from '../../api/purchases'
 import { useAuth } from '../../auth/authContext'
-import { ItemPhoto } from '../catalog/ItemCards'
+import { ItemPhoto } from '../catalog/ItemPhoto'
 import { itemCondition, itemName, prefectureName, shippingMethod, yen } from '../catalog/itemDisplay'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
 import { paths } from '../paths'
@@ -12,7 +13,7 @@ import './purchase.css'
 
 const title = '購入内容の確認'
 
-function Confirmation({ item, buyerId }: { item: ItemDetail; buyerId: string }) {
+function Confirmation({ item, buyerId, firebaseUid }: { item: ItemDetail; buyerId: string; firebaseUid: string }) {
   const navigate = useNavigate()
   const submission = useRef<AbortController | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -20,14 +21,11 @@ function Confirmation({ item, buyerId }: { item: ItemDetail; buyerId: string }) 
   const { brand, name } = itemName(item.title)
   const itemPath = generatePath(paths.item, { itemId: item.id })
   const shippingIncluded = item.shipping_fee_payer === 'seller'
-  const blocked = item.seller_id === buyerId
-    ? '自分の出品は購入できません。'
-    : item.status === 'sold' ? 'この商品は売り切れです。' : ''
 
   useEffect(() => () => submission.current?.abort(), [])
 
   async function confirm() {
-    if (submission.current || blocked || failure?.terminal) return
+    if (submission.current || failure?.terminal) return
     const controller = new AbortController()
     const { signal } = controller
     submission.current = controller
@@ -35,7 +33,7 @@ function Confirmation({ item, buyerId }: { item: ItemDetail; buyerId: string }) 
     setFailure(null)
 
     try {
-      const purchase = await confirmPurchase(item.id, signal)
+      const purchase = await confirmPurchase(item.id, firebaseUid, signal)
       if (!signal.aborted) {
         void navigate(generatePath(paths.purchaseComplete, { purchaseId: purchase.id }), {
           replace: true,
@@ -77,7 +75,7 @@ function Confirmation({ item, buyerId }: { item: ItemDetail; buyerId: string }) 
           <section aria-labelledby="purchase-item-heading">
             <h2 id="purchase-item-heading"><span aria-hidden="true">01</span>購入する商品</h2>
             <div className="purchase-product">
-              <ItemPhoto className="purchase-photo" eager />
+              <ItemPhoto src={item.cover_image_url} className="purchase-photo" eager />
               <div className="purchase-product-copy">
                 {brand && <p className="purchase-kicker">{brand}</p>}
                 <h3>{name}</h3>
@@ -112,17 +110,16 @@ function Confirmation({ item, buyerId }: { item: ItemDetail; buyerId: string }) 
               </div>
             </dl>
             <button className="store-button store-button--accent purchase-action" type="button"
-              disabled={submitting || Boolean(blocked) || failure?.terminal}
+              disabled={submitting || failure?.terminal}
               onClick={() => void confirm()}>
               {submitting ? '購入処理中…' : '購入を確定する'}
             </button>
             {submitting && <p className="purchase-payment-note" role="status">購入を確定しています。</p>}
-            {blocked && <p className="purchase-message" role="status">{blocked}</p>}
             {failure && <p className="purchase-message" role="alert">{failure.message}</p>}
-            {!blocked && !failure && !submitting && (
+            {!failure && !submitting && (
               <p className="purchase-payment-note">ボタンを押すと購入が確定します。</p>
             )}
-            <Link className="purchase-link" to={itemPath}>商品詳細に戻る</Link>
+            <Link className="purchase-link" to={paths.cart}>カートに戻る</Link>
           </section>
           <aside className="purchase-guide">
             <h2>購入前にご確認ください</h2>
@@ -134,16 +131,35 @@ function Confirmation({ item, buyerId }: { item: ItemDetail; buyerId: string }) 
   )
 }
 
-function ConfirmItem({ itemId, buyerId }: { itemId: string; buyerId: string }) {
-  const load = useCallback((signal: AbortSignal) => getItem(itemId, signal), [itemId])
+function ConfirmItem({ itemId, buyerId, firebaseUid }: { itemId: string; buyerId: string; firebaseUid: string }) {
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [item, cart] = await Promise.all([getItem(itemId, signal), getCart(firebaseUid, signal)])
+    return { item, cartItem: cart.find((entry) => entry.item.id === item.id)?.item }
+  }, [itemId, firebaseUid])
   const { state, retry } = useCatalogRequest(load)
   if (state.status === 'loading') return <PurchaseLoading title={title} />
-  if (state.status === 'ready') return <Confirmation item={state.data} buyerId={buyerId} />
+  if (state.status === 'ready') {
+    const { item, cartItem } = state.data
+    if (item.status === 'sold' || cartItem?.status === 'sold') {
+      return <PurchaseError title={title} message="この商品は売り切れです。" backTo={paths.cart} backLabel="カートに戻る" />
+    }
+    if (item.seller_id === buyerId) {
+      return <PurchaseError title={title} message="自分の出品は購入できません。" backTo={paths.cart} backLabel="カートに戻る" />
+    }
+    if (!cartItem) {
+      return (
+        <PurchaseError title={title} message="商品をカートに追加してから購入してください。"
+          backTo={generatePath(paths.item, { itemId: item.id })} backLabel="商品詳細へ" />
+      )
+    }
+    return <Confirmation item={item} buyerId={buyerId} firebaseUid={firebaseUid} />
+  }
 
   const missing = state.error instanceof CatalogRequestError && [404, 422].includes(state.error.status ?? 0)
+  const message = state.error instanceof CartRequestError ? state.error.message : '商品とカートの情報を取得できませんでした。'
   return (
-    <PurchaseError title={title} message={missing ? '商品が見つかりません。' : '商品情報を取得できませんでした。'}
-      retry={missing ? undefined : retry} backTo={paths.home} backLabel="商品一覧へ" />
+    <PurchaseError title={title} message={missing ? '商品が見つかりません。' : message}
+      retry={missing ? undefined : retry} backTo={paths.cart} backLabel="カートに戻る" />
   )
 }
 
@@ -153,7 +169,7 @@ export function PurchaseConfirmPage() {
   if (!itemId || state.status !== 'ready') return null
   return (
     <main className="store-shell purchase-page purchase-confirm">
-      <ConfirmItem key={`${state.user.id}/${itemId}`} buyerId={state.user.id} itemId={itemId} />
+      <ConfirmItem key={`${state.firebaseUid}/${itemId}`} buyerId={state.user.id} firebaseUid={state.firebaseUid} itemId={itemId} />
     </main>
   )
 }
