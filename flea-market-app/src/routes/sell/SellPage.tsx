@@ -3,6 +3,7 @@ import { generatePath, Link, useNavigate } from 'react-router'
 import { getCategories, ItemPublishError, publishItem } from '../../api/catalog'
 import { Icon } from '../../components/Storefront/Icon'
 import { fireAuth } from '../../firebase'
+import { ItemPhoto } from '../catalog/ItemPhoto'
 import { itemName, yen } from '../catalog/itemDisplay'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
 import { paths } from '../paths'
@@ -11,7 +12,13 @@ import {
   toCreateItemRequest, validateDraft,
   type SelectOptions, type SellDraft, type SellErrors, type SellField,
 } from './sellForm'
+import { SellPhotos, type SellPhoto } from './SellPhotos'
 import './sell.css'
+
+const maxSellPhotos = 3
+const maxSellPhotoMiB = 5
+const maxSellPhotoBytes = maxSellPhotoMiB * 1024 * 1024
+const sellPhotoTypes = ['image/jpeg', 'image/png', 'image/webp']
 
 function SellFieldLayout({ name, error, hint, children }: {
   name: SellField
@@ -51,16 +58,26 @@ function ReviewSection({ title, rows }: { title: string; rows: [SellField, strin
 
 export function SellPage() {
   const [draft, setDraft] = useState<SellDraft>(emptyDraft)
+  const [photos, setPhotos] = useState<SellPhoto[]>([])
+  const [photoError, setPhotoError] = useState('')
   const [errors, setErrors] = useState<SellErrors>({})
   const [reviewing, setReviewing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
   const submission = useRef<AbortController | null>(null)
+  const photoUrls = useRef(new Set<string>())
   const navigate = useNavigate()
   const { state: categoryRequest, retry } = useCatalogRequest(getCategories)
 
-  useEffect(() => () => submission.current?.abort(), [])
+  useEffect(() => {
+    const urls = photoUrls.current
+    return () => {
+      submission.current?.abort()
+      for (const url of urls) URL.revokeObjectURL(url)
+      urls.clear()
+    }
+  }, [])
 
   const categories = categoryRequest.status === 'ready' ? categoryRequest.data : []
   const canRetryCategories = categories.length === 0 && categoryRequest.status !== 'loading'
@@ -145,6 +162,47 @@ export function SellPage() {
     changeStep(true)
   }
 
+  function selectPhotos(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.currentTarget.files ?? [])
+    event.currentTarget.value = ''
+    if (files.length === 0) return
+    if (photos.length + files.length > maxSellPhotos) {
+      setPhotoError('商品写真は最大3枚までです。')
+      return
+    }
+    if (files.some((file) => file.type ? !sellPhotoTypes.includes(file.type) : !/\.(jpe?g|png|webp)$/i.test(file.name))) {
+      setPhotoError('JPEG・PNG・WebPの写真を選んでください。')
+      return
+    }
+    if (files.some((file) => file.size > maxSellPhotoBytes || file.size === 0)) {
+      setPhotoError(`写真は1枚あたり${maxSellPhotoMiB} MiBまでです。空のファイルは登録できません。`)
+      return
+    }
+
+    const selected = files.map((file) => {
+      const url = URL.createObjectURL(file)
+      photoUrls.current.add(url)
+      return { file, url }
+    })
+    setPhotos((previous) => [...previous, ...selected])
+    setPhotoError('')
+  }
+
+  function movePhoto(index: number, direction: -1 | 1) {
+    const next = [...photos]
+    const [photo] = next.splice(index, 1)
+    next.splice(index + direction, 0, photo)
+    setPhotos(next)
+  }
+
+  function removePhoto(index: number) {
+    const { url } = photos[index]
+    URL.revokeObjectURL(url)
+    photoUrls.current.delete(url)
+    setPhotos(photos.filter((_, position) => position !== index))
+    setPhotoError('')
+  }
+
   async function confirmListing() {
     const price = readPrice(draft.price)
     if (submission.current || price === undefined) return
@@ -166,7 +224,7 @@ export function SellPage() {
       })
       if (controller.signal.aborted) return
 
-      const item = await publishItem(toCreateItemRequest(draft, price), token, controller.signal)
+      const item = await publishItem(toCreateItemRequest(draft, price), token, controller.signal, photos.map(({ file }) => file))
       if (!controller.signal.aborted) {
         void navigate(generatePath(paths.item, { itemId: item.id }), { replace: true })
       }
@@ -174,19 +232,26 @@ export function SellPage() {
       if (controller.signal.aborted) return
 
       if (error instanceof ItemPublishError) {
-        if (error.code === 'VALIDATION_ERROR') {
+        if (error.code === 'VALIDATION_ERROR' || error.code === 'PAYLOAD_TOO_LARGE') {
           const nextErrors: SellErrors = {}
+          const imageMessage = error.code === 'PAYLOAD_TOO_LARGE'
+            ? error.message : error.fields.find((issue) => issue?.field === 'images' && typeof issue.message === 'string')?.message
           for (const issue of error.fields) {
             if (typeof issue?.field === 'string' && typeof issue.message === 'string'
               && Object.hasOwn(fieldLabels, issue.field)) {
               nextErrors[issue.field as SellField] = issue.message
             }
           }
-          if (Object.keys(nextErrors).length > 0) {
+          if (imageMessage || Object.keys(nextErrors).length > 0) {
             if (nextErrors.category_id) retry()
             setErrors(nextErrors)
+            setPhotoError(imageMessage ?? '')
             setReviewing(false)
-            focusFirstError(nextErrors)
+            if (imageMessage) {
+              window.requestAnimationFrame(() => document.getElementById('sell-photos')?.focus())
+            } else {
+              focusFirstError(nextErrors)
+            }
             return
           }
         }
@@ -233,6 +298,10 @@ export function SellPage() {
       <div className="sell-layout">
         {reviewing ? (
           <div className="sell-review">
+            <section className="sell-section" aria-labelledby="sell-review-photos-heading">
+              <h2 id="sell-review-photos-heading">商品写真</h2>
+              <SellPhotos photos={photos} />
+            </section>
             <ReviewSection title="商品の情報" rows={[
               ['title', draft.title.trim()], ['category_id', categoryName],
               ['item_condition', condition], ['description', draft.description.trim()],
@@ -255,6 +324,21 @@ export function SellPage() {
           </div>
         ) : (
           <form className="sell-form" onSubmit={reviewDraft} noValidate>
+            <section className="sell-section" aria-labelledby="sell-photos-heading">
+              <h2 id="sell-photos-heading">商品写真</h2>
+              <p className="sell-hint" id="sell-photos-hint">
+                任意。JPEG・PNG・WebPを最大{maxSellPhotos}枚、1枚{maxSellPhotoMiB} MiBまで。
+              </p>
+              <div className="sell-photo-picker">
+                <input id="sell-photos" type="file" accept={sellPhotoTypes.join(',')} multiple
+                  aria-invalid={!!photoError}
+                  aria-describedby={photoError ? 'sell-photos-hint sell-photos-error' : 'sell-photos-hint'}
+                  onChange={selectPhotos} />
+                <label className="store-button" htmlFor="sell-photos"><Icon name="plus" /> 写真を追加</label>
+              </div>
+              {photoError && <p className="sell-error" id="sell-photos-error" role="alert">{photoError}</p>}
+              <SellPhotos photos={photos} edit={{ move: movePhoto, remove: removePhoto }} />
+            </section>
             <section className="sell-section" aria-labelledby="sell-item-heading">
               <h2 id="sell-item-heading">商品の情報</h2>
               <SellFieldLayout name="title" hint={titleHint} error={errors.title}>
@@ -301,6 +385,7 @@ export function SellPage() {
         <aside className="sell-preview" aria-labelledby="sell-preview-heading">
           <h2 id="sell-preview-heading">掲載イメージ</h2>
           <div className="sell-preview-card">
+            <ItemPhoto className="sell-photo" src={photos[0]?.url} eager />
             {categoryName && <p className="sell-preview-category">{categoryName}</p>}
             {brand && <p className="sell-preview-brand">{brand}</p>}
             <p className="sell-preview-name">{name || '商品名'}</p>

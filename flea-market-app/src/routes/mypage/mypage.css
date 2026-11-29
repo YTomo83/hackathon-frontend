@@ -1,0 +1,143 @@
+.store-shell.mypage {
+  display: grid;
+  width: min(90%, 680px);
+  align-content: start;
+  gap: 16px;
+  padding-block: clamp(22px, 4.5vw, 56px) clamp(48px, 7vw, 96px);
+}
+
+.mypage h1 {
+  font-size: clamp(24px, 4vw, 34px);
+  letter-spacing: -0.035em;
+}
+
+.mypage-back {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+
+.mypage-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+}
+
+.mypage-profile,
+.mypage-form {
+  padding: clamp(18px, 4vw, 30px);
+}
+
+.mypage-profile {
+  background: var(--sage);
+  overflow-wrap: anywhere;
+}
+
+.mypage-profile h2 {
+  font-size: clamp(18px, 3vw, 23px);
+}
+
+.mypage-profile p {
+  margin-top: 8px;
+  white-space: pre-wrap;
+}
+
+.mypage-menu {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mypage-menu li + li {
+  border-top: 1px solid var(--border);
+}
+
+.mypage-menu a {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px clamp(16px, 3.5vw, 26px);
+  border-radius: 7px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.mypage-menu a:hover {
+  background: var(--stone);
+}
+
+.mypage-menu .store-icon {
+  width: 1em;
+  height: 1em;
+  color: var(--muted);
+}
+
+.mypage-form fieldset {
+  display: grid;
+  min-inline-size: 0;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mypage-field {
+  display: grid;
+  gap: 7px;
+}
+
+.mypage-field label {
+  font-weight: 700;
+}
+
+.mypage-field input,
+.mypage-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.mypage-field textarea {
+  resize: vertical;
+}
+
+.mypage-hint,
+.mypage-field [role='alert'] {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.mypage-form [role='alert'] {
+  color: var(--rust-hover);
+}
+
+.mypage-field [aria-invalid='true'] {
+  border-color: var(--rust);
+}
+
+.mypage-form button {
+  min-height: 44px;
+  justify-self: start;
+}
+
+.mypage-form > p:not(:empty) {
+  margin-top: 12px;
+}
+
+.mypage-items .catalog-items {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 560px) {
+  .mypage-items .catalog-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,14 +1,10 @@
 import { generatePath, Link } from 'react-router'
 import type { ItemSummary } from '../../api/catalog'
-import catalogPhoto from '../../assets/catalog-photo.webp'
 import { Icon } from '../../components/Storefront/Icon'
 import { useFavorites } from '../../components/Storefront/favoritesContext'
 import { paths } from '../paths'
+import { ItemPhoto } from './ItemPhoto'
 import { itemCondition, itemName, shippingLabel, yen } from './itemDisplay'
-
-export function ItemPhoto({ className, alt = '', eager = false }: { className?: string; alt?: string; eager?: boolean }) {
-  return <img className={className} src={catalogPhoto} alt={alt} loading={eager ? 'eager' : 'lazy'} />
-}
 
 export function FavoriteButton({ item, compact = false }: { item: ItemSummary; compact?: boolean }) {
   const { ids, toggle } = useFavorites()
@@ -28,7 +24,11 @@ export function FavoriteButton({ item, compact = false }: { item: ItemSummary; c
   )
 }
 
-export function ItemCards({ items, categoryId = null }: { items: ItemSummary[]; categoryId?: string | null }) {
+export function ItemCards({ items, categoryId = null, showListingStatus = false }: {
+  items: ItemSummary[]
+  categoryId?: string | null
+  showListingStatus?: boolean
+}) {
   return (
     <ul className="catalog-items">
       {items.map((item) => {
@@ -37,9 +37,11 @@ export function ItemCards({ items, categoryId = null }: { items: ItemSummary[]; 
           <li className="catalog-card" key={item.id}>
             <Link className="catalog-card-link" to={generatePath(paths.item, { itemId: item.id })} state={{ categoryId }}>
               <div className="catalog-card-media">
-                <ItemPhoto className="catalog-photo" />
+                <ItemPhoto src={item.cover_image_url} className="catalog-photo" />
                 {item.status === 'sold' && <span className="catalog-photo-badge">売り切れ</span>}
-                {item.status === 'listed' && item.item_condition === 'new' && <span className="catalog-photo-badge">NEW</span>}
+                {item.status === 'listed' && (showListingStatus || item.item_condition === 'new') && (
+                  <span className="catalog-photo-badge">{showListingStatus ? '出品中' : 'NEW'}</span>
+                )}
               </div>
               <div className="catalog-card-copy">
                 <p className="catalog-card-brand">{brand ?? item.category.name}</p>

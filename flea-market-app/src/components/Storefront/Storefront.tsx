@@ -1,8 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { signOut } from 'firebase/auth'
+import { useEffect, type FormEvent } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/authContext'
-import { fireAuth } from '../../firebase'
 import { paths, searchItemsPath } from '../../routes/paths'
 import { Icon } from './Icon'
 
@@ -10,8 +8,8 @@ export function StoreHeader() {
   const { state } = useAuth()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
-  const [error, setError] = useState('')
   const query = pathname === paths.home ? new URLSearchParams(search).get('q') ?? '' : ''
+  const accountLabel = state.status === 'ready' ? state.user.nickname ?? 'マイページ' : 'マイページ'
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -20,17 +18,7 @@ export function StoreHeader() {
     void navigate(searchItemsPath(text))
   }
 
-  async function logOut() {
-    setError('')
-    try {
-      await signOut(fireAuth)
-    } catch {
-      setError('ログアウトに失敗しました。もう一度お試しください。')
-    }
-  }
-
-  const canLogOut = state.status === 'ready' || state.status === 'registering' || state.status === 'registrationFailed'
-  const checkout = Boolean(matchPath(paths.purchase, pathname) || matchPath(paths.purchaseComplete, pathname))
+  const checkout = pathname === paths.cart || Boolean(matchPath(paths.purchase, pathname) || matchPath(paths.purchaseComplete, pathname))
 
   return (
     <header className={checkout ? 'store-header store-header--checkout' : 'store-header'}>
@@ -50,14 +38,19 @@ export function StoreHeader() {
             <Icon name="heart" />
             <span>お気に入り</span>
           </Link>
+          <Link className="store-cart-link" to={paths.cart} aria-current={pathname === paths.cart ? 'page' : undefined}>
+            <Icon name="cart" />
+            <span>カート</span>
+          </Link>
           {state.status === 'signedOut' && <Link to={paths.login}>ログイン</Link>}
-          {canLogOut && <button className="store-logout" type="button" onClick={logOut}>ログアウト</button>}
+          {state.status !== 'signedOut' && state.status !== 'restoring' && (
+            <Link className="store-account-link" to={paths.myPage} title={accountLabel}>{accountLabel}</Link>
+          )}
           <Link className="store-button store-button--accent store-sell-link" to={paths.sell}>
             <Icon name="plus" />出品する
           </Link>
         </nav>
       </div>
-      {error && <p className="store-shell store-header-error" role="alert">{error}</p>}
     </header>
   )
 }

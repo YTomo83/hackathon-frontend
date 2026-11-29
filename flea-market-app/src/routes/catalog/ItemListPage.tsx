@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { CatalogRequestError, getCategories, getItems, type Category, type ItemSummary } from '../../api/catalog'
+import catalogPhoto from '../../assets/catalog-photo.webp'
 import { Icon, type IconName } from '../../components/Storefront/Icon'
 import { itemListPath, paths, searchItemsPath } from '../paths'
-import { ItemCards, ItemPhoto } from './ItemCards'
+import { ItemCards } from './ItemCards'
 import { featuredBrands } from './itemDisplay'
 import { useCatalogRequest } from './useCatalogRequest'
 import './catalog.css'
@@ -145,7 +146,7 @@ function HomeHero() {
         <a className="store-button store-button--dark" href="#items">お気に入りの一台を探す <Icon name="arrow" /></a>
       </div>
       <figure className="home-hero-media">
-        <ItemPhoto alt="青いエレキギター" eager />
+        <img src={catalogPhoto} alt="青いエレキギター" />
         <figcaption>RE:PLAY / 音のある暮らし</figcaption>
       </figure>
     </section>

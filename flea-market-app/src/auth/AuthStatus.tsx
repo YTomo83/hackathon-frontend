@@ -1,4 +1,5 @@
 import { useAuth } from './authContext'
+import { LogoutButton } from './LogoutButton'
 
 export function AuthStatus() {
   const { state, retryRegistration } = useAuth()
@@ -8,6 +9,7 @@ export function AuthStatus() {
       <div>
         <p role="alert">{state.message}</p>
         <button type="button" onClick={retryRegistration}>再試行</button>
+        <LogoutButton />
       </div>
     )
   }

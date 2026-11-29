@@ -2,6 +2,7 @@ import { Link, Navigate, Outlet, useLocation, useSearchParams } from 'react-rout
 import { AuthStatus } from '../auth/AuthStatus'
 import { useAuth } from '../auth/authContext'
 import { LoginForm } from '../components/LoginForm/LoginForm'
+import { SignupForm } from '../components/SignupForm/SignupForm'
 import { paths, returnTo } from './paths'
 
 export function RequireAuth() {
@@ -17,16 +18,28 @@ export function RequireAuth() {
   return <main className="auth-page"><AuthStatus /></main>
 }
 
-export function LoginPage() {
+export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const { state } = useAuth()
   const [query] = useSearchParams()
+  const next = query.get('next')
 
-  if (state.status === 'ready') return <Navigate to={returnTo(query.get('next'))} replace />
+  if (state.status === 'ready') return <Navigate to={returnTo(next)} replace />
+
+  const signingUp = mode === 'signup'
+  const otherPath = signingUp ? paths.login : paths.signup
+  const otherSearch = next ? `?${new URLSearchParams({ next })}` : ''
 
   return (
     <main className="auth-page">
-      <h1>ログイン</h1>
-      {state.status === 'signedOut' ? <LoginForm /> : <AuthStatus />}
+      <h1>{signingUp ? 'アカウント新規作成' : 'ログイン'}</h1>
+      {state.status === 'signedOut' ? (
+        <>
+          {signingUp ? <SignupForm /> : <LoginForm />}
+          <Link className="auth-switch-link" to={{ pathname: otherPath, search: otherSearch }}>
+            {signingUp ? 'すでにアカウントをお持ちの方はログイン' : 'アカウントを新規作成'}
+          </Link>
+        </>
+      ) : <AuthStatus />}
       <Link to={paths.home}>トップに戻る</Link>
     </main>
   )

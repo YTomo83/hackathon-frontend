@@ -1,11 +1,13 @@
-import { useCallback } from 'react'
-import { generatePath, Link, useLocation, useParams } from 'react-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
+import { recordItemView } from '../../api/accountItems'
+import { addCartItem, CartRequestError } from '../../api/cart'
 import { CatalogRequestError, getItem, getItems, type ItemDetail } from '../../api/catalog'
-import catalogPhoto from '../../assets/catalog-photo.webp'
 import { useAuth } from '../../auth/authContext'
 import { Icon } from '../../components/Storefront/Icon'
 import { itemListPath, paths, searchItemsPath } from '../paths'
-import { FavoriteButton, ItemCards, ItemPhoto } from './ItemCards'
+import { FavoriteButton, ItemCards } from './ItemCards'
+import { ItemPhoto } from './ItemPhoto'
 import { itemCondition, itemName, prefectureName, shippingLabel, shippingMethod, yen } from './itemDisplay'
 import { useCatalogRequest } from './useCatalogRequest'
 import './catalog.css'
@@ -25,8 +27,38 @@ function Breadcrumbs({ item, categoryId }: { item: ItemDetail; categoryId: strin
 }
 
 function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }) {
+  const { state } = useAuth()
+  const { pathname, search, hash } = useLocation()
+  const submission = useRef<AbortController | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(false)
+  const [error, setError] = useState('')
   const sold = item.status === 'sold'
+  const canAdd = !sold && !ownItem
+  const loginPath = `${paths.login}?${new URLSearchParams({ next: pathname + search + hash })}`
   const { brand, name } = itemName(item.title)
+
+  useEffect(() => () => submission.current?.abort(), [])
+
+  async function add() {
+    if (!canAdd || state.status !== 'ready' || submission.current) return
+    const controller = new AbortController()
+    const { signal } = controller
+    submission.current = controller
+    setAdding(true)
+    setError('')
+    try {
+      await addCartItem(item.id, state.firebaseUid, signal)
+      if (!signal.aborted) setAdded(true)
+    } catch (error) {
+      if (!signal.aborted) {
+        setError(error instanceof CartRequestError ? error.message : 'カートに追加できませんでした。もう一度お試しください。')
+      }
+    } finally {
+      submission.current = null
+      if (!signal.aborted) setAdding(false)
+    }
+  }
 
   return (
     <div className="detail-summary">
@@ -44,21 +76,25 @@ function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
         <p>{prefectureName(item.ship_from_prefecture_code)}から{item.shipping_days_max}日以内に発送予定</p>
       </div>
       <div className="detail-actions">
-        {(sold || ownItem) ? (
-          <button className="store-button store-button--accent detail-buy" type="button" disabled aria-describedby="purchase-note">
-            購入手続きへ
-          </button>
+        {canAdd && state.status === 'signedOut' ? (
+          <Link className="store-button store-button--accent detail-buy" to={loginPath}>カートに追加</Link>
+        ) : canAdd && added ? (
+          <Link className="store-button store-button--accent detail-buy" to={paths.cart}>カートを見る</Link>
         ) : (
-          <Link className="store-button store-button--accent detail-buy" to={generatePath(paths.purchase, { itemId: item.id })}>
-            購入手続きへ
-          </Link>
+          <button className="store-button store-button--accent detail-buy" type="button"
+            disabled={!canAdd || state.status !== 'ready' || adding} aria-describedby="purchase-note"
+            onClick={() => void add()}>
+            {adding ? '追加中…' : 'カートに追加'}
+          </button>
         )}
         <FavoriteButton item={item} />
         <a className="store-button detail-question-link" href="#item-question">出品者に質問する</a>
       </div>
       <p className="detail-purchase-note" id="purchase-note">
-        {sold ? 'この商品は売り切れです。' : ownItem ? '自分の出品は購入できません。' : '購入前に商品の状態と発送条件をご確認ください。'}
+        {sold ? 'この商品は売り切れです。' : ownItem ? '自分の出品はカートに追加できません。' : '購入前に商品の状態と発送条件をご確認ください。'}
       </p>
+      {added && <p className="detail-purchase-note" role="status">カートに追加しました。</p>}
+      {error && <p className="detail-cart-error" role="alert">{error}</p>}
     </div>
   )
 }
@@ -139,26 +175,67 @@ function RelatedItems({ itemId, categoryId }: { itemId: string; categoryId: numb
   )
 }
 
+function ItemGallery({ item }: { item: ItemDetail }) {
+  const [selection, setSelection] = useState(0)
+  const [failedUrls, setFailedUrls] = useState<string[]>([])
+  const urls = item.image_urls?.length ? item.image_urls : item.cover_image_url ? [item.cover_image_url] : []
+  const index = selection < urls.length ? selection : 0
+  const url = urls[index]
+
+  return (
+    <figure className="detail-photo">
+      <div className="detail-photo-frame">
+        <ItemPhoto src={url} className="catalog-photo" alt={`${item.title}の写真 ${index + 1}`} eager
+          onUnavailable={() => setFailedUrls((previous) => [...previous, url])} />
+        {item.status === 'sold' && <span className="catalog-photo-badge">売り切れ</span>}
+        {item.status === 'listed' && item.item_condition === 'new' && <span className="catalog-photo-badge">NEW</span>}
+      </div>
+      {urls.length > 1 && (
+        <ul className="detail-thumbnails" aria-label="商品写真の一覧">
+          {urls.map((photo, position) => (
+            <li key={photo}>
+              <button type="button" aria-label={`写真${position + 1}枚目を表示`} aria-pressed={position === index}
+                onClick={() => setSelection(position)}>
+                <ItemPhoto src={photo} className="detail-thumbnail" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <figcaption>
+        <span>{item.title}</span>
+        {url && !failedUrls.includes(url)
+          && <a href={url} target="_blank" rel="noreferrer">写真を拡大 ↗</a>}
+      </figcaption>
+    </figure>
+  )
+}
+
 function ItemInformation({ item, categoryId }: { item: ItemDetail; categoryId: string | null }) {
   const { state } = useAuth()
+  const firebaseUid = state.status === 'ready' ? state.firebaseUid : null
+  const recordedView = useRef<{ itemId: string; firebaseUid: string } | null>(null)
   const ownItem = state.status === 'ready' && state.user.id === item.seller_id
+
+  useEffect(() => {
+    if (firebaseUid === null) {
+      recordedView.current = null
+      return
+    }
+    if (recordedView.current?.itemId === item.id && recordedView.current.firebaseUid === firebaseUid) return
+
+    recordedView.current = { itemId: item.id, firebaseUid }
+    void recordItemView(item.id, firebaseUid).catch(() => {
+      // 閲覧履歴の保存に失敗しても、商品詳細はそのまま表示する。
+    })
+  }, [firebaseUid, item.id])
 
   return (
     <article>
       <Breadcrumbs item={item} categoryId={categoryId} />
       <div className="detail-grid detail-overview">
-        <figure className="detail-photo">
-          <div className="detail-photo-frame">
-            <ItemPhoto className="catalog-photo" alt="青いエレキギターの共通写真" eager />
-            {item.status === 'sold' && <span className="catalog-photo-badge">売り切れ</span>}
-            {item.status === 'listed' && item.item_condition === 'new' && <span className="catalog-photo-badge">NEW</span>}
-          </div>
-          <figcaption>
-            <span>{item.title}</span>
-            <a href={catalogPhoto} target="_blank" rel="noreferrer">共通写真 1 / 1 <span>写真を拡大 ↗</span></a>
-          </figcaption>
-        </figure>
-        <PurchasePanel item={item} ownItem={ownItem} />
+        <ItemGallery key={item.id} item={item} />
+        <PurchasePanel key={firebaseUid} item={item} ownItem={ownItem} />
       </div>
       <div className="detail-grid detail-body">
         <ItemSpecifications item={item} />

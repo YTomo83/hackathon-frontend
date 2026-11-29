@@ -15,6 +15,7 @@ export type ItemSummary = {
   shipping_fee_payer: 'seller' | 'buyer'
   status: 'listed' | 'sold'
   created_at: string
+  cover_image_url?: string | null
 }
 
 export type ItemDetail = ItemSummary & {
@@ -23,6 +24,7 @@ export type ItemDetail = ItemSummary & {
   ship_from_prefecture_code: number
   shipping_days_max: 2 | 4 | 7
   shipping_method: 'small_packet' | 'parcel' | 'large_item_delivery' | 'other'
+  image_urls?: string[]
 }
 
 export type CreateItemRequest = Pick<ItemDetail,
@@ -94,16 +96,30 @@ export function getItem(itemId: string, signal: AbortSignal) {
   return getCatalog<ItemDetail>(`/items/${encodeURIComponent(itemId)}`, signal)
 }
 
-export async function publishItem(payload: CreateItemRequest, token: string, signal: AbortSignal): Promise<ItemDetail> {
+export async function publishItem(
+  payload: CreateItemRequest, token: string, signal: AbortSignal, images: readonly File[] = [],
+): Promise<ItemDetail> {
   const baseUrl = getApiBaseUrl()
   if (baseUrl === undefined) {
     throw new ItemPublishError('APIのURLが設定されていません。')
   }
 
+  const headers = new Headers({ Authorization: `Bearer ${token}` })
+  const itemJson = JSON.stringify(payload)
+  let requestBody: string | FormData = itemJson
+  if (images.length > 0) {
+    const form = new FormData()
+    form.append('item', itemJson)
+    for (const image of images) form.append('images', image)
+    requestBody = form
+  } else {
+    headers.set('Content-Type', 'application/json')
+  }
+
   const response = await fetch(`${baseUrl}/items`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    headers,
+    body: requestBody,
     signal,
   })
   if (!response.ok) {

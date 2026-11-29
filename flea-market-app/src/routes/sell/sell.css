@@ -194,6 +194,73 @@
   color: var(--rust-hover);
 }
 
+.sell-photo-picker {
+  position: relative;
+  justify-self: start;
+}
+
+.sell-photo-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sell-photo-picker input:focus-visible + label {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.sell-photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.sell-photos > li {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.sell-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 4px;
+  background: var(--stone);
+  object-fit: contain;
+}
+
+.sell-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.sell-photo-actions button {
+  min-height: 36px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--white);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sell-photo-actions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .sell-retry {
   justify-self: start;
   padding: 3px 0;
@@ -360,6 +427,10 @@
 }
 
 @media (max-width: 480px) {
+  .sell-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .sell-field-grid,
   .sell-field--price,
   .sell-review-rows > div {
