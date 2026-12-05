@@ -3,6 +3,7 @@ import { matchPath } from 'react-router'
 export const paths = {
   home: '/',
   item: '/items/:itemId',
+  sellerProfile: '/users/:userId',
   favorites: '/favorites',
   login: '/login',
   signup: '/signup',
@@ -12,6 +13,9 @@ export const paths = {
   purchaseComplete: '/purchases/:purchaseId/complete',
   myPage: '/mypage',
   accountSettings: '/mypage/settings',
+  itemQuestion: '/items/:itemId/question',
+  conversations: '/mypage/messages',
+  conversation: '/mypage/messages/:conversationId',
 }
 
 export const myPageLists = [
@@ -40,7 +44,8 @@ export function returnTo(next: string | null): string {
   const destination = new URL(next, window.location.origin)
   const returnPaths = [
     paths.home, paths.item, paths.sell, paths.cart, paths.purchase, paths.purchaseComplete,
-    paths.myPage, paths.accountSettings, ...myPageLists.map(({ path }) => path),
+    paths.myPage, paths.accountSettings, paths.itemQuestion, paths.conversations, paths.conversation,
+    ...myPageLists.map(({ path }) => path),
   ]
   if (destination.origin !== window.location.origin || !returnPaths.some((path) => matchPath(path, destination.pathname))) {
     return paths.home

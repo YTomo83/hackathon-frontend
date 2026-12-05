@@ -20,6 +20,7 @@ export type ItemSummary = {
 
 export type ItemDetail = ItemSummary & {
   seller_id: string
+  seller_nickname?: string | null
   description: string
   ship_from_prefecture_code: number
   shipping_days_max: 2 | 4 | 7
@@ -35,6 +36,12 @@ export type CreateItemRequest = Pick<ItemDetail,
 export type ItemPage = {
   items: ItemSummary[]
   next_cursor: string | null
+}
+
+export type PublicProfile = {
+  id: string
+  nickname: string | null
+  bio: string | null
 }
 
 type ItemPublishFailure = {
@@ -107,6 +114,15 @@ export function getItems(
 
 export function getItem(itemId: string, signal: AbortSignal) {
   return getCatalog<ItemDetail>(`/items/${encodeURIComponent(itemId)}`, signal)
+}
+
+export function getPublicProfile(userId: string, signal: AbortSignal) {
+  return getCatalog<PublicProfile>(`/users/${encodeURIComponent(userId)}`, signal)
+}
+
+export function getPublicListings(userId: string, cursor: string | null, signal: AbortSignal) {
+  const search = cursor === null ? '' : `?${new URLSearchParams({ cursor })}`
+  return getCatalog<ItemPage>(`/users/${encodeURIComponent(userId)}/listings${search}`, signal)
 }
 
 export async function getCoViewedItems(itemId: string, signal: AbortSignal): Promise<ItemSummary[]> {
