@@ -549,10 +549,13 @@
 }
 
 .detail-aside-card .detail-seller {
+  display: inline-block;
   margin-bottom: 7px;
   color: var(--ink);
   font-size: clamp(15px, 1.45vw, 22px);
   font-weight: 800;
+  overflow-wrap: anywhere;
+  text-underline-offset: 3px;
 }
 
 .detail-aside-card .store-button {
@@ -566,6 +569,34 @@
 
 .detail-related > p {
   margin-block: 5px clamp(12px, 1.45vw, 21px);
+}
+
+.seller-profile-page {
+  padding-block: clamp(16px, 3vw, 42px) clamp(32px, 6vw, 86px);
+}
+
+.seller-profile {
+  padding: clamp(18px, 3vw, 36px);
+  border-radius: 8px;
+  background: var(--sage);
+  overflow-wrap: anywhere;
+}
+
+.seller-profile h1 {
+  font-size: clamp(24px, 4vw, 36px);
+}
+
+.seller-profile p {
+  margin-top: 10px;
+  white-space: pre-wrap;
+}
+
+.seller-listings {
+  margin-top: clamp(24px, 4vw, 50px);
+}
+
+.seller-listings h2 {
+  margin-bottom: clamp(12px, 2vw, 22px);
 }
 
 @media (max-width: 730px) {

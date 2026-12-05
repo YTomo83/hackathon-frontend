@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { generatePath, Link, useLocation, useParams } from 'react-router'
 import { recordItemView } from '../../api/accountItems'
 import { addCartItem, CartRequestError } from '../../api/cart'
 import { CatalogRequestError, getCoViewedItems, getItem, getItems, type ItemDetail } from '../../api/catalog'
@@ -73,7 +73,9 @@ function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
           </button>
         )}
         <FavoriteButton item={item} />
-        <a className="store-button detail-question-link" href="#item-question">出品者に質問する</a>
+        {canAdd && <Link className="store-button detail-question-link" to={generatePath(paths.itemQuestion, { itemId: item.id })}>
+          出品者に質問する
+        </Link>}
       </div>
       <p className="detail-purchase-note" id="purchase-note">
         {sold ? 'この商品は売り切れです。' : ownItem ? '自分の出品はカートに追加できません。' : '購入前に商品の状態と発送条件をご確認ください。'}
@@ -114,13 +116,18 @@ function DetailSidebar({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
     <aside className="detail-sidebar" aria-label="購入前の確認">
       <section className="detail-aside-card" aria-labelledby="seller-heading">
         <h2 id="seller-heading">出品者</h2>
-        <p className="detail-seller">{ownItem ? 'あなたの出品' : '出品ユーザー'}</p>
-        <p>ユーザーID {item.seller_id.slice(0, 8)}</p>
+        <Link className="detail-seller" to={generatePath(paths.sellerProfile, { userId: item.seller_id })}>
+          {item.seller_nickname ?? '出品ユーザー'}
+        </Link>
+        {ownItem && <p>あなたの出品</p>}
       </section>
       <section className="detail-aside-card" id="item-question" aria-labelledby="item-question-heading">
         <h2 id="item-question-heading">気になることは、購入前に。</h2>
-        <p>出品者への質問機能は準備中です。</p>
-        <button className="store-button" type="button" disabled>出品者に質問する</button>
+        {ownItem
+          ? <Link className="store-button" to={paths.conversations}>メッセージを見る</Link>
+          : item.status === 'sold'
+            ? <p>売り切れのため新しいメッセージは送信できません。</p>
+            : <Link className="store-button" to={generatePath(paths.itemQuestion, { itemId: item.id })}>出品者に質問する</Link>}
       </section>
     </aside>
   )

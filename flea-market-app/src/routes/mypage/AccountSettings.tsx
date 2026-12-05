@@ -69,6 +69,7 @@ function ProfileForm({ user }: { user: AppUser }) {
   return (
     <form className="mypage-panel mypage-form" onSubmit={submit} noValidate>
       <fieldset disabled={savingProfile}>
+        <p className="mypage-hint">ニックネームと自己紹介文は、出品者ページで公開されます。</p>
         <div className="mypage-field">
           <label htmlFor="profile-nickname">ニックネーム</label>
           <input id="profile-nickname" name="nickname" autoComplete="nickname" required value={nickname}

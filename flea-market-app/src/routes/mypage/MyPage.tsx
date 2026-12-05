@@ -5,7 +5,11 @@ import { Icon } from '../../components/Storefront/Icon'
 import { myPageLists, paths } from '../paths'
 import './mypage.css'
 
-const menu = [...myPageLists, { path: paths.accountSettings, label: 'アカウント設定' }]
+const menu = [
+  { path: paths.conversations, label: 'メッセージ' },
+  ...myPageLists,
+  { path: paths.accountSettings, label: 'アカウント設定' },
+]
 
 export function MyPage() {
   const { state } = useAuth()

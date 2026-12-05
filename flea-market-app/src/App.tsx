@@ -6,6 +6,8 @@ import { CartPage } from './routes/cart/CartPage'
 import { FavoritesPage } from './routes/catalog/FavoritesPage'
 import { ItemDetailPage } from './routes/catalog/ItemDetailPage'
 import { ItemListPage } from './routes/catalog/ItemListPage'
+import { SellerProfilePage } from './routes/catalog/SellerProfilePage'
+import { ConversationPage, ConversationsPage, ItemQuestionPage } from './routes/chat/ChatPages'
 import { AccountSettings } from './routes/mypage/AccountSettings'
 import { MyPage } from './routes/mypage/MyPage'
 import { MyPageList } from './routes/mypage/MyPageList'
@@ -28,6 +30,7 @@ function App() {
         {/* 商品の閲覧、お気に入り、ログイン、新規登録は未ログインでも開ける。 */}
         <Route path={paths.home} element={<ItemListPage />} />
         <Route path={paths.item} element={<ItemDetailPage />} />
+        <Route path={paths.sellerProfile} element={<SellerProfilePage />} />
         <Route path={paths.favorites} element={<FavoritesPage />} />
         <Route path={paths.login} element={<AuthPage mode="login" />} />
         <Route path={paths.signup} element={<AuthPage mode="signup" />} />
@@ -40,6 +43,9 @@ function App() {
           <Route path={paths.purchaseComplete} element={<PurchaseCompletePage />} />
           <Route path={paths.myPage} element={<MyPage />} />
           <Route path={paths.accountSettings} element={<AccountSettings />} />
+          <Route path={paths.itemQuestion} element={<ItemQuestionPage />} />
+          <Route path={paths.conversations} element={<ConversationsPage />} />
+          <Route path={paths.conversation} element={<ConversationPage />} />
           {/* 閲覧・購入・出品の一覧は、sectionを切り替えて同じ画面を使う。 */}
           {myPageLists.map((section) => (
             <Route key={section.path} path={section.path} element={<MyPageList section={section} />} />
