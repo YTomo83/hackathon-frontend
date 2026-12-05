@@ -22,13 +22,16 @@ export const myPageLists = [
 
 export type MyPageSection = (typeof myPageLists)[number]
 
-export function itemListPath(categoryId: string | number | null, jumpToItems = false) {
-  const category = categoryId === null ? '' : `?${new URLSearchParams({ category_id: String(categoryId) })}`
-  return `${paths.home}${category}${jumpToItems ? '#items' : ''}`
+export function itemListPath(categoryId: string | number | null, jumpToItems = false, query = '') {
+  const params = new URLSearchParams()
+  if (categoryId !== null) params.set('category_id', String(categoryId))
+  if (query) params.set('q', query)
+  const search = params.size > 0 ? `?${params}` : ''
+  return `${paths.home}${search}${jumpToItems ? '#items' : ''}`
 }
 
-export function searchItemsPath(query: string) {
-  return query ? `${paths.home}?${new URLSearchParams({ q: query })}#items` : itemListPath(null, true)
+export function searchItemsPath(query: string, categoryId: number | null = null) {
+  return itemListPath(categoryId, true, query)
 }
 
 export function returnTo(next: string | null): string {

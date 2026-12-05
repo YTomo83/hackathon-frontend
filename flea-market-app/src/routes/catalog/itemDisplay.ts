@@ -2,8 +2,7 @@ import type { ItemDetail, ItemSummary } from '../../api/catalog'
 
 export const yen = new Intl.NumberFormat('en-JP', { style: 'currency', currency: 'JPY' })
 
-export const featuredBrands = ['Fender', 'Roland', 'YAMAHA', 'Ibanez', 'Boss', 'Gibson']
-const knownBrands = [...featuredBrands, 'Teenage Engineering', 'Focusrite', 'KORG']
+const knownBrands = ['Fender', 'Roland', 'YAMAHA', 'Ibanez', 'Boss', 'Gibson', 'Teenage Engineering', 'Focusrite', 'KORG']
 
 export function itemName(title: string) {
   const name = title.trim()

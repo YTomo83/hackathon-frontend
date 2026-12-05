@@ -56,10 +56,12 @@ export class ItemPublishError extends Error {
 
 export class CatalogRequestError extends Error {
   readonly status: number | undefined
+  readonly invalidFields: readonly string[]
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, invalidFields: readonly string[] = []) {
     super(message)
     this.status = status
+    this.invalidFields = invalidFields
   }
 }
 
@@ -72,7 +74,14 @@ async function getCatalog<T>(path: string, signal: AbortSignal): Promise<T> {
   // 公開APIなので、ログイン状態やFirebase IDトークンを必要としない。
   const response = await fetch(`${baseUrl}${path}`, { signal })
   if (!response.ok) {
-    throw new CatalogRequestError('データを取得できませんでした。', response.status)
+    const body: { error?: { fields?: { field?: unknown }[] } } | null = response.status === 422
+      ? await response.json().catch(() => null)
+      : null
+    const fields = body?.error?.fields
+    const invalidFields = Array.isArray(fields)
+      ? fields.flatMap((issue) => typeof issue?.field === 'string' ? [issue.field] : [])
+      : []
+    throw new CatalogRequestError('データを取得できませんでした。', response.status, invalidFields)
   }
   return response.json()
 }
@@ -82,18 +91,27 @@ export async function getCategories(signal: AbortSignal): Promise<Category[]> {
   return response.categories
 }
 
-export function getItems(categoryId: string | null, cursor: string | null, signal: AbortSignal, limit?: number) {
-  const query = new URLSearchParams()
-  if (categoryId !== null) query.set('category_id', categoryId)
-  if (limit !== undefined) query.set('limit', String(limit))
-  // 前ページのカーソルを加工せず、同じカテゴリ条件で送る。
-  if (cursor !== null) query.set('cursor', cursor)
-  const search = query.size > 0 ? `?${query}` : ''
+export function getItems(
+  categoryId: string | null, cursor: string | null, signal: AbortSignal,
+  { limit, query }: { limit?: number; query?: string } = {},
+) {
+  const params = new URLSearchParams()
+  if (categoryId !== null) params.set('category_id', categoryId)
+  if (query) params.set('q', query)
+  if (limit !== undefined) params.set('limit', String(limit))
+  // 前ページのカーソルを加工せず、同じ検索語とカテゴリで送る。
+  if (cursor !== null) params.set('cursor', cursor)
+  const search = params.size > 0 ? `?${params}` : ''
   return getCatalog<ItemPage>(`/items${search}`, signal)
 }
 
 export function getItem(itemId: string, signal: AbortSignal) {
   return getCatalog<ItemDetail>(`/items/${encodeURIComponent(itemId)}`, signal)
+}
+
+export async function getCoViewedItems(itemId: string, signal: AbortSignal): Promise<ItemSummary[]> {
+  const response = await getCatalog<{ items: ItemSummary[] }>(`/items/${encodeURIComponent(itemId)}/co-viewed`, signal)
+  return response.items
 }
 
 export async function publishItem(
