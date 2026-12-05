@@ -1,6 +1,6 @@
 import { fireAuth } from '../firebase'
 import { getApiBaseUrl } from './baseUrl'
-import type { ItemPage } from './catalog'
+import type { Category, ItemPage } from './catalog'
 
 export type ItemCollection = 'history' | 'purchases' | 'listings'
 
@@ -41,6 +41,12 @@ export async function getAccountItems(
   if (cursor !== null) query.set('cursor', cursor)
   const response = await requestAccountItems(`/items/${collection}?${query}`, 'GET', firebaseUid, signal)
   return response.json()
+}
+
+export async function getRecommendedCategory(firebaseUid: string, signal: AbortSignal): Promise<Category | null> {
+  const response = await requestAccountItems('/recommendations', 'GET', firebaseUid, signal)
+  const { category }: { category: Category | null } = await response.json()
+  return category
 }
 
 export async function recordItemView(itemId: string, firebaseUid: string) {

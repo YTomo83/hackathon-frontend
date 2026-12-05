@@ -2,29 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { recordItemView } from '../../api/accountItems'
 import { addCartItem, CartRequestError } from '../../api/cart'
-import { CatalogRequestError, getItem, getItems, type ItemDetail } from '../../api/catalog'
+import { CatalogRequestError, getCoViewedItems, getItem, getItems, type ItemDetail } from '../../api/catalog'
 import { useAuth } from '../../auth/authContext'
-import { Icon } from '../../components/Storefront/Icon'
-import { itemListPath, paths, searchItemsPath } from '../paths'
+import { itemListPath, paths } from '../paths'
 import { FavoriteButton, ItemCards } from './ItemCards'
 import { ItemPhoto } from './ItemPhoto'
 import { itemCondition, itemName, prefectureName, shippingLabel, shippingMethod, yen } from './itemDisplay'
 import { useCatalogRequest } from './useCatalogRequest'
 import './catalog.css'
-
-function Breadcrumbs({ item, categoryId }: { item: ItemDetail; categoryId: string | null }) {
-  const { brand, name } = itemName(item.title)
-  return (
-    <nav className="detail-breadcrumbs" aria-label="パンくずリスト">
-      <Link to={itemListPath(categoryId, true)}>ホーム</Link>
-      <Icon name="chevron" />
-      <Link to={itemListPath(item.category.id, true)}>{item.category.name}</Link>
-      {brand && <><Icon name="chevron" /><Link to={searchItemsPath(brand)}>{brand}</Link></>}
-      <Icon name="chevron" />
-      <span aria-current="page">{name}</span>
-    </nav>
-  )
-}
 
 function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }) {
   const { state } = useAuth()
@@ -132,15 +117,6 @@ function DetailSidebar({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
         <p className="detail-seller">{ownItem ? 'あなたの出品' : '出品ユーザー'}</p>
         <p>ユーザーID {item.seller_id.slice(0, 8)}</p>
       </section>
-      <section className="detail-aside-card detail-aside-card--guide" aria-labelledby="purchase-guide-heading">
-        <h2 id="purchase-guide-heading">気持ちよく、音をつなぐために。</h2>
-        <p>購入前にチェック</p>
-        <ol>
-          <li>写真と商品の状態を確認する</li>
-          <li>付属品と動作状況を確認する</li>
-          <li>発送方法と発送日数を確認する</li>
-        </ol>
-      </section>
       <section className="detail-aside-card" id="item-question" aria-labelledby="item-question-heading">
         <h2 id="item-question-heading">気になることは、購入前に。</h2>
         <p>出品者への質問機能は準備中です。</p>
@@ -150,9 +126,23 @@ function DetailSidebar({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
   )
 }
 
+function CoViewedItems({ itemId, categoryId }: { itemId: string; categoryId: string | null }) {
+  const load = useCallback((signal: AbortSignal) => getCoViewedItems(itemId, signal), [itemId])
+  const { state } = useCatalogRequest(load)
+
+  if (state.status !== 'ready' || state.data.length === 0) return null
+
+  return (
+    <section className="detail-related" aria-labelledby="co-viewed-heading">
+      <h2 id="co-viewed-heading">一緒に見られる機材</h2>
+      <ItemCards items={state.data} categoryId={categoryId} />
+    </section>
+  )
+}
+
 function RelatedItems({ itemId, categoryId }: { itemId: string; categoryId: number }) {
   const load = useCallback(async (signal: AbortSignal) => {
-    const page = await getItems(String(categoryId), null, signal, 5)
+    const page = await getItems(String(categoryId), null, signal, { limit: 5 })
     return page.items.filter((item) => item.id !== itemId).slice(0, 4)
   }, [itemId, categoryId])
   const { state, retry } = useCatalogRequest(load)
@@ -232,7 +222,6 @@ function ItemInformation({ item, categoryId }: { item: ItemDetail; categoryId: s
 
   return (
     <article>
-      <Breadcrumbs item={item} categoryId={categoryId} />
       <div className="detail-grid detail-overview">
         <ItemGallery key={item.id} item={item} />
         <PurchasePanel key={firebaseUid} item={item} ownItem={ownItem} />
@@ -241,6 +230,7 @@ function ItemInformation({ item, categoryId }: { item: ItemDetail; categoryId: s
         <ItemSpecifications item={item} />
         <DetailSidebar item={item} ownItem={ownItem} />
       </div>
+      <CoViewedItems itemId={item.id} categoryId={categoryId} />
       <RelatedItems itemId={item.id} categoryId={item.category.id} />
     </article>
   )

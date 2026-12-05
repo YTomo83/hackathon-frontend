@@ -1,7 +1,3 @@
-.store-header--checkout .store-announcement {
-  padding-block: 7px;
-}
-
 .store-header--checkout .store-header-inner,
 .store-shell.purchase-page {
   width: min(91.2%, 1312px);

@@ -1,7 +1,7 @@
 import { useEffect, type FormEvent } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/authContext'
-import { paths, searchItemsPath } from '../../routes/paths'
+import { itemListPath, paths, searchItemsPath } from '../../routes/paths'
 import { Icon } from './Icon'
 
 export function StoreHeader() {
@@ -22,10 +22,9 @@ export function StoreHeader() {
 
   return (
     <header className={checkout ? 'store-header store-header--checkout' : 'store-header'}>
-      {(pathname === paths.home || checkout) && <p className="store-announcement">音をつなぐ。次の誰かの、はじまりへ。</p>}
       <div className="store-shell store-header-inner">
         <Link className="store-brand" to={paths.home}>
-          <strong>OTO LOOP</strong>
+          <strong>OTOLOOP</strong>
           <span>電子楽器のフリーマーケット</span>
         </Link>
         <form className="store-search" role="search" onSubmit={submitSearch}>
@@ -61,27 +60,25 @@ export function StoreFooter() {
       <div className="store-shell">
         <div className="store-footer-main">
           <div>
-            <Link className="store-footer-brand" to={paths.home}>OTO LOOP</Link>
+            <Link className="store-footer-brand" to={paths.home}>OTOLOOP</Link>
             <p>音をつなぐ。人をつなぐ。</p>
             <p>電子楽器のフリーマーケット</p>
           </div>
           <div>
             <h2>マーケット</h2>
-            <Link to="/#categories">カテゴリーから探す</Link>
-            <Link to="/#brands">ブランドから探す</Link>
+            <Link to={itemListPath(null, true)}>新着の機材</Link>
           </div>
           <div>
             <h2>はじめての方へ</h2>
-            <Link to="/#sell-guide">ご利用ガイド</Link>
             <Link to={paths.sell}>機材を出品する</Link>
           </div>
           <div>
-            <h2>OTO LOOPについて</h2>
+            <h2>OTOLOOPについて</h2>
             <Link to={paths.home}>トップページ</Link>
             <Link to={paths.favorites}>お気に入り</Link>
           </div>
         </div>
-        <p className="store-footer-bottom">© {new Date().getFullYear()} OTO LOOP</p>
+        <p className="store-footer-bottom">© {new Date().getFullYear()} OTOLOOP</p>
       </div>
     </footer>
   )

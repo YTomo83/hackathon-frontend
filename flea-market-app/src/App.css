@@ -10,14 +10,6 @@
   flex: none;
 }
 
-.store-announcement {
-  padding: 2px 12px;
-  color: var(--paper);
-  background: var(--ink);
-  text-align: center;
-  font-size: clamp(10px, 0.84vw, 12px);
-}
-
 .store-header-inner {
   display: grid;
   grid-template-columns: 17% minmax(0, 1fr) auto;
@@ -156,16 +148,6 @@
 .store-button--accent:not(:disabled):hover {
   border-color: var(--rust-hover);
   background: var(--rust-hover);
-}
-
-.store-button--dark {
-  border-color: var(--ink);
-  color: var(--white);
-  background: var(--ink);
-}
-
-.store-button--dark:not(:disabled):hover {
-  background: #35392e;
 }
 
 .store-button:disabled {
