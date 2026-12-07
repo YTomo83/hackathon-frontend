@@ -1,0 +1,50 @@
+.item-audio-picker,
+.item-audio-selection,
+.item-audio-editor {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.item-audio-picker label {
+  font-weight: 600;
+}
+
+.item-audio-picker input {
+  width: 100%;
+  max-width: 100%;
+  font: inherit;
+}
+
+.item-audio-hint,
+.item-audio-error,
+.item-audio-status,
+.item-audio-selection p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.item-audio-hint,
+.item-audio-status {
+  font-size: .875rem;
+}
+
+.item-audio-error {
+  color: #9c2538;
+}
+
+.item-audio-player audio {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.item-audio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.item-audio-editor {
+  margin-top: 16px;
+}

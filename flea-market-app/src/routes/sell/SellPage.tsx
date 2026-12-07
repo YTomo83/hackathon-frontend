@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { generatePath, Link, useNavigate } from 'react-router'
 import { getCategories, ItemPublishError, publishItem } from '../../api/catalog'
+import { AudioFilePicker, AudioPlayer } from '../../components/ItemAudio/ItemAudio'
+import { useAudioAttachment } from '../../components/ItemAudio/useAudioAttachment'
 import { Icon } from '../../components/Storefront/Icon'
 import { fireAuth } from '../../firebase'
 import { ItemPhoto } from '../catalog/ItemPhoto'
@@ -60,6 +62,7 @@ export function SellPage() {
   const [draft, setDraft] = useState<SellDraft>(emptyDraft)
   const [photos, setPhotos] = useState<SellPhoto[]>([])
   const [photoError, setPhotoError] = useState('')
+  const audio = useAudioAttachment()
   const [errors, setErrors] = useState<SellErrors>({})
   const [reviewing, setReviewing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -224,7 +227,10 @@ export function SellPage() {
       })
       if (controller.signal.aborted) return
 
-      const item = await publishItem(toCreateItemRequest(draft, price), token, controller.signal, photos.map(({ file }) => file))
+      const item = await publishItem(
+        toCreateItemRequest(draft, price), token, controller.signal,
+        photos.map(({ file }) => file), audio.attachment?.file,
+      )
       if (!controller.signal.aborted) {
         void navigate(generatePath(paths.item, { itemId: item.id }), { replace: true })
       }
@@ -234,7 +240,8 @@ export function SellPage() {
       if (error instanceof ItemPublishError) {
         if (error.code === 'VALIDATION_ERROR' || error.code === 'PAYLOAD_TOO_LARGE') {
           const nextErrors: SellErrors = {}
-          const imageMessage = error.code === 'PAYLOAD_TOO_LARGE'
+          const audioMessage = error.fields.find((issue) => issue?.field === 'audio' && typeof issue.message === 'string')?.message
+          const imageMessage = error.code === 'PAYLOAD_TOO_LARGE' && !audioMessage
             ? error.message : error.fields.find((issue) => issue?.field === 'images' && typeof issue.message === 'string')?.message
           for (const issue of error.fields) {
             if (typeof issue?.field === 'string' && typeof issue.message === 'string'
@@ -242,13 +249,14 @@ export function SellPage() {
               nextErrors[issue.field as SellField] = issue.message
             }
           }
-          if (imageMessage || Object.keys(nextErrors).length > 0) {
+          if (audioMessage || imageMessage || Object.keys(nextErrors).length > 0) {
             if (nextErrors.category_id) retry()
             setErrors(nextErrors)
             setPhotoError(imageMessage ?? '')
+            audio.setError(audioMessage ?? '')
             setReviewing(false)
-            if (imageMessage) {
-              window.requestAnimationFrame(() => document.getElementById('sell-photos')?.focus())
+            if (audioMessage || imageMessage) {
+              window.requestAnimationFrame(() => document.getElementById(audioMessage ? 'sell-audio' : 'sell-photos')?.focus())
             } else {
               focusFirstError(nextErrors)
             }
@@ -282,6 +290,17 @@ export function SellPage() {
   const categoryName = selectedLabel('category_id')
   const fee = selectedLabel('shipping_fee_payer')
   const { brand, name } = itemName(draft.title)
+  const audioPreview = audio.attachment && (
+    <div className="item-audio-selection">
+      <p>{audio.attachment.file.name}</p>
+      <AudioPlayer src={audio.attachment.url} label="添付した演奏音源の試聴" />
+      <div className="item-audio-actions">
+        <button type="button" className="store-button" disabled={submitting} onClick={audio.clear}>
+          音源の添付を取り消す
+        </button>
+      </div>
+    </div>
+  )
 
   return (
     <main className="sell-page">
@@ -302,6 +321,12 @@ export function SellPage() {
               <h2 id="sell-review-photos-heading">商品写真</h2>
               <SellPhotos photos={photos} />
             </section>
+            {audioPreview && (
+              <section className="sell-section" aria-labelledby="sell-review-audio-heading">
+                <h2 id="sell-review-audio-heading">演奏音源</h2>
+                {audioPreview}
+              </section>
+            )}
             <ReviewSection title="商品の情報" rows={[
               ['title', draft.title.trim()], ['category_id', categoryName],
               ['item_condition', condition], ['description', draft.description.trim()],
@@ -338,6 +363,11 @@ export function SellPage() {
               </div>
               {photoError && <p className="sell-error" id="sell-photos-error" role="alert">{photoError}</p>}
               <SellPhotos photos={photos} edit={{ move: movePhoto, remove: removePhoto }} />
+            </section>
+            <section className="sell-section" aria-labelledby="sell-audio-heading">
+              <h2 id="sell-audio-heading">演奏音源（任意）</h2>
+              <AudioFilePicker id="sell-audio" error={audio.error} onSelect={audio.select} />
+              {audioPreview}
             </section>
             <section className="sell-section" aria-labelledby="sell-item-heading">
               <h2 id="sell-item-heading">商品の情報</h2>
