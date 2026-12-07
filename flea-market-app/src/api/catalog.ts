@@ -26,6 +26,7 @@ export type ItemDetail = ItemSummary & {
   shipping_days_max: 2 | 4 | 7
   shipping_method: 'small_packet' | 'parcel' | 'large_item_delivery' | 'other'
   image_urls?: string[]
+  audio_url?: string | null
 }
 
 export type CreateItemRequest = Pick<ItemDetail,
@@ -44,7 +45,7 @@ export type PublicProfile = {
   bio: string | null
 }
 
-type ItemPublishFailure = {
+export type ItemPublishFailure = {
   code: string
   message: string
   fields: { field: string; message: string }[]
@@ -132,6 +133,7 @@ export async function getCoViewedItems(itemId: string, signal: AbortSignal): Pro
 
 export async function publishItem(
   payload: CreateItemRequest, token: string, signal: AbortSignal, images: readonly File[] = [],
+  audio: File | null = null,
 ): Promise<ItemDetail> {
   const baseUrl = getApiBaseUrl()
   if (baseUrl === undefined) {
@@ -141,10 +143,11 @@ export async function publishItem(
   const headers = new Headers({ Authorization: `Bearer ${token}` })
   const itemJson = JSON.stringify(payload)
   let requestBody: string | FormData = itemJson
-  if (images.length > 0) {
+  if (images.length > 0 || audio) {
     const form = new FormData()
     form.append('item', itemJson)
     for (const image of images) form.append('images', image)
+    if (audio) form.append('audio', audio)
     requestBody = form
   } else {
     headers.set('Content-Type', 'application/json')

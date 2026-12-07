@@ -6,6 +6,7 @@ import { CatalogRequestError, getCoViewedItems, getItem, getItems, type ItemDeta
 import { useAuth } from '../../auth/authContext'
 import { itemListPath, paths } from '../paths'
 import { FavoriteButton, ItemCards } from './ItemCards'
+import { ItemAudioSection } from './ItemAudioSection'
 import { ItemPhoto } from './ItemPhoto'
 import { itemCondition, itemName, prefectureName, shippingLabel, shippingMethod, yen } from './itemDisplay'
 import { useCatalogRequest } from './useCatalogRequest'
@@ -86,7 +87,7 @@ function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
   )
 }
 
-function ItemSpecifications({ item }: { item: ItemDetail }) {
+function ItemSpecifications({ item, sellerFirebaseUid }: { item: ItemDetail; sellerFirebaseUid: string | null }) {
   const { brand, name } = itemName(item.title)
   return (
     <div className="detail-information">
@@ -94,6 +95,7 @@ function ItemSpecifications({ item }: { item: ItemDetail }) {
         <h2 id="description-heading">商品の説明</h2>
         <p className="detail-description">{item.description}</p>
       </section>
+      <ItemAudioSection key={item.id} itemId={item.id} initialAudioUrl={item.audio_url ?? null} sellerFirebaseUid={sellerFirebaseUid} />
       <section aria-labelledby="specs-heading">
         <h2 id="specs-heading">商品情報</h2>
         <dl className="detail-specs">
@@ -234,7 +236,7 @@ function ItemInformation({ item, categoryId }: { item: ItemDetail; categoryId: s
         <PurchasePanel key={firebaseUid} item={item} ownItem={ownItem} />
       </div>
       <div className="detail-grid detail-body">
-        <ItemSpecifications item={item} />
+        <ItemSpecifications item={item} sellerFirebaseUid={ownItem ? firebaseUid : null} />
         <DetailSidebar item={item} ownItem={ownItem} />
       </div>
       <CoViewedItems itemId={item.id} categoryId={categoryId} />
