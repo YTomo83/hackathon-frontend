@@ -6,6 +6,7 @@ import { myPageLists, paths } from '../paths'
 import './mypage.css'
 
 const menu = [
+  { path: paths.following, label: 'フォロー中' },
   { path: paths.conversations, label: 'メッセージ' },
   ...myPageLists,
   { path: paths.accountSettings, label: 'アカウント設定' },

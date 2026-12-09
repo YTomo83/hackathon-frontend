@@ -5,6 +5,7 @@ import { addCartItem, CartRequestError } from '../../api/cart'
 import { CatalogRequestError, getCoViewedItems, getItem, getItems, type ItemDetail } from '../../api/catalog'
 import { useAuth } from '../../auth/authContext'
 import { itemListPath, paths } from '../paths'
+import { FollowButton } from './FollowButton'
 import { FavoriteButton, ItemCards } from './ItemCards'
 import { ItemAudioSection } from './ItemAudioSection'
 import { ItemPhoto } from './ItemPhoto'
@@ -122,6 +123,7 @@ function DetailSidebar({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
           {item.seller_nickname ?? '出品ユーザー'}
         </Link>
         {ownItem && <p>あなたの出品</p>}
+        <FollowButton userId={item.seller_id} />
       </section>
       <section className="detail-aside-card" id="item-question" aria-labelledby="item-question-heading">
         <h2 id="item-question-heading">気になることは、購入前に。</h2>

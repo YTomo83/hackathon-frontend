@@ -136,6 +136,29 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.following-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.following-views .store-button[aria-current='page'] {
+  background: var(--sage);
+  border-color: var(--muted);
+}
+
+.following-users a {
+  overflow-wrap: anywhere;
+}
+
+.following-users .store-icon {
+  flex: none;
+}
+
+.following-users + .catalog-feedback {
+  margin-top: 16px;
+}
+
 @media (max-width: 560px) {
   .mypage-items .catalog-items {
     grid-template-columns: repeat(2, minmax(0, 1fr));

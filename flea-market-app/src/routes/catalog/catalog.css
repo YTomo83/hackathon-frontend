@@ -7,6 +7,10 @@
   scroll-margin-top: 18px;
 }
 
+.catalog-home > section + section {
+  margin-top: clamp(28px, 4vw, 60px);
+}
+
 .catalog-card-media,
 .detail-photo-frame {
   position: relative;
@@ -22,47 +26,6 @@
   object-fit: cover;
 }
 
-.home-recommendation {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin-bottom: clamp(12px, 1.5vw, 22px);
-  padding: clamp(12px, 1.6vw, 24px);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--sage);
-}
-
-.home-recommendation h2 {
-  font-size: clamp(15px, 1.3vw, 19px);
-}
-
-.home-recommendation-category {
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.home-recommendation-scroll {
-  overflow-x: auto;
-  padding: 4px 4px 10px;
-}
-
-.home-recommendation-scroll .catalog-items {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: clamp(146px, 42vw, 208px);
-}
-
-.home-recommendation-more {
-  display: inline-flex;
-  justify-self: start;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .home-section-heading {
   display: flex;
   align-items: center;
@@ -72,6 +35,7 @@
 }
 
 .home-section-heading h1,
+.home-section-heading h2,
 .detail-related h2,
 .favorites-page h1 {
   font-size: clamp(19px, 2vw, 30px);
@@ -79,15 +43,17 @@
   overflow-wrap: anywhere;
 }
 
-.home-section-heading .catalog-sort,
+.home-section-note,
 .detail-related > p {
   color: var(--muted);
   font-size: clamp(11px, 0.92vw, 14px);
 }
 
-.home-section-heading .catalog-sort {
-  margin-right: 3.5%;
-  white-space: nowrap;
+.home-section-note {
+  flex: none;
+  max-width: 40%;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 .catalog-filter-links {
@@ -589,6 +555,27 @@
 .seller-profile p {
   margin-top: 10px;
   white-space: pre-wrap;
+}
+
+.follow-control {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.follow-control .store-button {
+  min-height: 44px;
+  margin-top: 0;
+  justify-self: start;
+}
+
+.follow-control p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.follow-control [role='alert'] {
+  color: var(--rust-hover);
 }
 
 .seller-listings {
