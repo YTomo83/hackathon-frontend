@@ -12,6 +12,7 @@ export const paths = {
   purchase: '/items/:itemId/purchase',
   purchaseComplete: '/purchases/:purchaseId/complete',
   myPage: '/mypage',
+  following: '/mypage/following',
   accountSettings: '/mypage/settings',
   itemQuestion: '/items/:itemId/question',
   conversations: '/mypage/messages',
@@ -43,8 +44,8 @@ export function returnTo(next: string | null): string {
 
   const destination = new URL(next, window.location.origin)
   const returnPaths = [
-    paths.home, paths.item, paths.sell, paths.cart, paths.purchase, paths.purchaseComplete,
-    paths.myPage, paths.accountSettings, paths.itemQuestion, paths.conversations, paths.conversation,
+    paths.home, paths.item, paths.sellerProfile, paths.sell, paths.cart, paths.purchase, paths.purchaseComplete,
+    paths.myPage, paths.following, paths.accountSettings, paths.itemQuestion, paths.conversations, paths.conversation,
     ...myPageLists.map(({ path }) => path),
   ]
   if (destination.origin !== window.location.origin || !returnPaths.some((path) => matchPath(path, destination.pathname))) {

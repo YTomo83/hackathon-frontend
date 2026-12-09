@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { getRecommendedCategory } from '../../api/accountItems'
-import { CatalogRequestError, getCategories, getItems, type Category, type ItemSummary } from '../../api/catalog'
+import { CatalogRequestError, getCategories, getItems, type Category, type ItemPage, type ItemSummary } from '../../api/catalog'
+import { getFollowingItems } from '../../api/follows'
 import { useAuth } from '../../auth/authContext'
 import { Icon } from '../../components/Storefront/Icon'
-import { itemListPath, searchItemsPath } from '../paths'
+import { itemListPath, paths, searchItemsPath } from '../paths'
 import { ItemCards } from './ItemCards'
 import { useCatalogRequest } from './useCatalogRequest'
 import './catalog.css'
+
+const homePageSize = 8
 
 function CategoryFilters({ categoryId, categories, query }: {
   categoryId: string | null; categories: Category[]; query: string
@@ -70,7 +73,7 @@ function ItemResults({ categoryId, query }: { categoryId: string | null; query: 
   const [request, setRequest] = useState<{ cursor: string | null }>({ cursor: null })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<ItemResultsError | null>(null)
-  const limit = query ? 24 : 8
+  const limit = query ? 24 : homePageSize
 
   useEffect(() => {
     const controller = new AbortController()
@@ -130,44 +133,78 @@ function ItemResults({ categoryId, query }: { categoryId: string | null; query: 
   )
 }
 
-function HomeRecommendation({ firebaseUid }: { firebaseUid: string }) {
-  const load = useCallback(async (signal: AbortSignal) => {
-    const category = await getRecommendedCategory(firebaseUid, signal)
-    if (!category) return null
+type HomeItemPreview = {
+  page: ItemPage
+  category?: Category
+  morePath: string
+}
 
-    signal.throwIfAborted()
-    const page = await getItems(String(category.id), null, signal, { limit: 8 })
-    return page.items.length > 0 ? { category, page } : null
-  }, [firebaseUid])
+function HomeItemSection({ headingId, title, load, empty, errorMessage, moreLabel }: {
+  headingId: string
+  title: string
+  load: (signal: AbortSignal) => Promise<HomeItemPreview | null>
+  empty: string
+  errorMessage: string
+  moreLabel: string
+}) {
   const { state, retry } = useCatalogRequest(load)
-  if (state.status === 'ready' && !state.data) return null
-
-  const recommendation = state.status === 'ready' ? state.data : null
+  const preview = state.status === 'ready' ? state.data : null
+  const category = preview?.category
 
   return (
-    <section className="home-recommendation" aria-labelledby="recommendation-heading">
-      <h2 id="recommendation-heading">あなたへのおすすめ</h2>
-      {state.status === 'loading' && <p role="status">おすすめを読み込み中…</p>}
+    <section aria-labelledby={headingId} aria-busy={state.status === 'loading'}>
+      <div className="home-section-heading">
+        <h2 id={headingId}>{title}</h2>
+        {category && <p className="home-section-note">{category.name}</p>}
+      </div>
+      {state.status === 'loading' && <p className="catalog-panel" role="status">商品を読み込み中…</p>}
       {state.status === 'failed' && (
-        <div className="catalog-feedback">
-          <p role="alert">おすすめを取得できませんでした。</p>
+        <div className="catalog-panel catalog-feedback">
+          <p role="alert">{errorMessage}</p>
           <button className="store-button" type="button" onClick={retry}>再試行</button>
         </div>
       )}
-      {recommendation && (
+      {state.status === 'ready' && (!preview || preview.page.items.length === 0) && (
+        <p className="catalog-panel" role="status">{empty}</p>
+      )}
+      {preview && preview.page.items.length > 0 && (
         <>
-          <p className="home-recommendation-category" id="recommendation-category">{recommendation.category.name}</p>
-          <div className="home-recommendation-scroll" role="region" aria-labelledby="recommendation-category" tabIndex={0}>
-            <ItemCards items={recommendation.page.items} categoryId={String(recommendation.category.id)} />
-          </div>
-          {recommendation.page.next_cursor !== null && (
-            <Link className="home-recommendation-more" to={itemListPath(recommendation.category.id, true)}>
-              このカテゴリをもっと見る <Icon name="arrow" />
+          <ItemCards items={preview.page.items} categoryId={category ? String(category.id) : null} />
+          {preview.page.next_cursor !== null && (
+            <Link className="store-button catalog-more" to={preview.morePath}>
+              {moreLabel} <Icon name="arrow" />
             </Link>
           )}
         </>
       )}
     </section>
+  )
+}
+
+function HomePersonalizedItems({ firebaseUid }: { firebaseUid: string }) {
+  const loadRecommendation = useCallback(async (signal: AbortSignal) => {
+    const category = await getRecommendedCategory(firebaseUid, signal)
+    if (!category) return null
+
+    signal.throwIfAborted()
+    const page = await getItems(String(category.id), null, signal, { limit: homePageSize })
+    return { category, page, morePath: itemListPath(category.id, true) }
+  }, [firebaseUid])
+
+  const loadFollowing = useCallback(async (signal: AbortSignal) => {
+    const page = await getFollowingItems(firebaseUid, null, signal, homePageSize)
+    return { page, morePath: paths.following }
+  }, [firebaseUid])
+
+  return (
+    <>
+      <HomeItemSection headingId="recommendation-heading" title="あなたへのおすすめ" load={loadRecommendation}
+        empty="おすすめの商品はまだありません。" errorMessage="おすすめを取得できませんでした。"
+        moreLabel="このカテゴリをもっと見る" />
+      <HomeItemSection headingId="following-heading" title="フォロー中のユーザーの商品" load={loadFollowing}
+        empty="フォロー中のユーザーの販売中の商品はありません。" errorMessage="フォロー中のユーザーの商品を取得できませんでした。"
+        moreLabel="出品をもっと見る" />
+    </>
   )
 }
 
@@ -180,13 +217,10 @@ export function ItemListPage() {
 
   return (
     <main className="store-shell catalog-home">
-      {auth.status === 'ready' && categoryId === null && !query && (
-        <HomeRecommendation key={auth.firebaseUid} firebaseUid={auth.firebaseUid} />
-      )}
       <section id="items" aria-labelledby="items-heading">
         <div className="home-section-heading">
           <h1 id="items-heading">{query ? `「${query}」の検索結果` : '新着の機材'}</h1>
-          <p className="catalog-sort">新着順</p>
+          <p className="home-section-note">新着順</p>
         </div>
         <CategoryFilters
           categoryId={categoryId} query={query}
@@ -201,6 +235,9 @@ export function ItemListPage() {
         {/* 絞り込み条件ごとに一覧とカーソルを初期化する。 */}
         <ItemResults key={JSON.stringify([categoryId, query])} categoryId={categoryId} query={query} />
       </section>
+      {auth.status === 'ready' && categoryId === null && !query && (
+        <HomePersonalizedItems key={auth.firebaseUid} firebaseUid={auth.firebaseUid} />
+      )}
     </main>
   )
 }

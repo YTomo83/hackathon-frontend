@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CatalogRequestError, getPublicListings, getPublicProfile, type ItemPage } from '../../api/catalog'
 import { paths } from '../paths'
+import { FollowButton } from './FollowButton'
 import { ItemCards } from './ItemCards'
 import { useCatalogRequest } from './useCatalogRequest'
 import './catalog.css'
@@ -89,6 +90,7 @@ function SellerProfile({ userId }: { userId: string }) {
       <header className="seller-profile">
         <h1>{state.data.nickname ?? '出品ユーザー'}</h1>
         {state.data.bio && <p>{state.data.bio}</p>}
+        <FollowButton userId={state.data.id} />
       </header>
       <SellerListings userId={state.data.id} />
     </>

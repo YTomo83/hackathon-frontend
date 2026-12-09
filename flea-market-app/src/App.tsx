@@ -9,6 +9,7 @@ import { ItemListPage } from './routes/catalog/ItemListPage'
 import { SellerProfilePage } from './routes/catalog/SellerProfilePage'
 import { ConversationPage, ConversationsPage, ItemQuestionPage } from './routes/chat/ChatPages'
 import { AccountSettings } from './routes/mypage/AccountSettings'
+import { FollowingPage } from './routes/mypage/FollowingPage'
 import { MyPage } from './routes/mypage/MyPage'
 import { MyPageList } from './routes/mypage/MyPageList'
 import { myPageLists, paths } from './routes/paths'
@@ -42,6 +43,7 @@ function App() {
           <Route path={paths.purchase} element={<PurchaseConfirmPage />} />
           <Route path={paths.purchaseComplete} element={<PurchaseCompletePage />} />
           <Route path={paths.myPage} element={<MyPage />} />
+          <Route path={paths.following} element={<FollowingPage />} />
           <Route path={paths.accountSettings} element={<AccountSettings />} />
           <Route path={paths.itemQuestion} element={<ItemQuestionPage />} />
           <Route path={paths.conversations} element={<ConversationsPage />} />
