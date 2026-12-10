@@ -16,11 +16,11 @@ export function SellPhotos({ photos, edit }: {
           <p>{index === 0 ? '代表写真' : `${index + 1}枚目`}</p>
           {edit && (
             <div className="sell-photo-actions">
-              <button type="button" disabled={index === 0} aria-label={`${index + 1}枚目を前へ移動`}
+              <button className="store-button" type="button" disabled={index === 0} aria-label={`${index + 1}枚目を前へ移動`}
                 onClick={() => edit.move(index, -1)}>前へ</button>
-              <button type="button" disabled={index === photos.length - 1} aria-label={`${index + 1}枚目を後ろへ移動`}
+              <button className="store-button" type="button" disabled={index === photos.length - 1} aria-label={`${index + 1}枚目を後ろへ移動`}
                 onClick={() => edit.move(index, 1)}>後ろへ</button>
-              <button type="button" aria-label={`${index + 1}枚目を削除`}
+              <button className="store-button" type="button" aria-label={`${index + 1}枚目を削除`}
                 onClick={() => edit.remove(index)}>削除</button>
             </div>
           )}

@@ -62,12 +62,12 @@ export function LoginForm() {
           パスワード
           <input type="password" name="password" autoComplete="current-password" required disabled={pending !== null} />
         </label>
-        <button type="submit" disabled={pending !== null}>
+        <button className="store-button store-button--accent" type="submit" disabled={pending !== null}>
           {pending === 'email' ? 'ログイン中…' : 'メールアドレスでログイン'}
         </button>
       </form>
       <button
-        className="auth-login-google"
+        className="store-button"
         type="button"
         onClick={() => void signIn('google', () => signInWithPopup(fireAuth, new GoogleAuthProvider()))}
         disabled={pending !== null}

@@ -56,7 +56,7 @@ export function SignupForm() {
           パスワード（6文字以上）
           <input type="password" name="password" autoComplete="new-password" minLength={6} required disabled={pending} />
         </label>
-        <button type="submit" disabled={pending}>
+        <button className="store-button store-button--accent" type="submit" disabled={pending}>
           {pending ? '作成中…' : 'アカウントを作成'}
         </button>
       </form>

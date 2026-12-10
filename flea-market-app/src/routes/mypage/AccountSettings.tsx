@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { ProfileUpdateError, type AppUser, type ProfileChanges, type ProfileErrors } from '../../api/users'
 import { useAuth } from '../../auth/authContext'
 import { BackLink } from '../../components/Storefront/BackLink'
+import { Icon } from '../../components/Storefront/Icon'
 import { paths } from '../paths'
 import './mypage.css'
 
@@ -67,9 +68,15 @@ function ProfileForm({ user }: { user: AppUser }) {
   }
 
   return (
-    <form className="mypage-panel mypage-form" onSubmit={submit} noValidate>
+    <form className="mypage-panel mypage-form" aria-labelledby="profile-form-heading" onSubmit={submit} noValidate>
+      <header className="mypage-form-header">
+        <span className="mypage-form-icon"><Icon name="user" /></span>
+        <div>
+          <h2 id="profile-form-heading">プロフィール</h2>
+          <p className="mypage-hint">ニックネームと自己紹介文は、出品者ページで公開されます。</p>
+        </div>
+      </header>
       <fieldset disabled={savingProfile}>
-        <p className="mypage-hint">ニックネームと自己紹介文は、出品者ページで公開されます。</p>
         <div className="mypage-field">
           <label htmlFor="profile-nickname">ニックネーム</label>
           <input id="profile-nickname" name="nickname" autoComplete="nickname" required value={nickname}
@@ -88,12 +95,17 @@ function ProfileForm({ user }: { user: AppUser }) {
             ? <p role="alert" id="bio-error">{errors.bio}</p>
             : <p className="mypage-hint" id="bio-hint">任意・{bioLimit}文字まで</p>}
         </div>
-        <button className="store-button store-button--accent" type="submit" disabled={!changed}>
+      </fieldset>
+      <div className="mypage-form-actions">
+        <div className="mypage-form-feedback">
+          {error && <p role="alert">{error}</p>}
+          <p role="status">{status}</p>
+        </div>
+        <button className="store-button store-button--accent" type="submit" disabled={savingProfile || !changed}>
+          <Icon name="check" />
           {savingProfile ? '保存中…' : '変更を保存'}
         </button>
-      </fieldset>
-      {error && <p role="alert">{error}</p>}
-      <p role="status">{status}</p>
+      </div>
     </form>
   )
 }
@@ -104,7 +116,7 @@ export function AccountSettings() {
 
   return (
     <main className="store-shell mypage">
-      <BackLink to={paths.myPage}>マイページに戻る</BackLink>
+      <BackLink className="store-button" to={paths.myPage}>マイページに戻る</BackLink>
       <h1>アカウント設定</h1>
       <ProfileForm key={state.user.id} user={state.user} />
     </main>

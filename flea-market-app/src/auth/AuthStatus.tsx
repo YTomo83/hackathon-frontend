@@ -8,7 +8,7 @@ export function AuthStatus() {
     return (
       <div>
         <p role="alert">{state.message}</p>
-        <button type="button" onClick={retryRegistration}>再試行</button>
+        <button className="store-button" type="button" onClick={retryRegistration}>再試行</button>
         <LogoutButton />
       </div>
     )

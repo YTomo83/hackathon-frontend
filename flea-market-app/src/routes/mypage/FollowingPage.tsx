@@ -4,6 +4,7 @@ import { FollowRequestError, getFollowingItems, getFollowingUsers, type Followed
 import { useAuth } from '../../auth/authContext'
 import { Icon } from '../../components/Storefront/Icon'
 import { BackLink } from '../../components/Storefront/BackLink'
+import { StoreEntry } from '../../components/Storefront/StoreEntry'
 import { useBackOriginState } from '../backNavigation'
 import { ItemCards } from '../catalog/ItemCards'
 import { itemListPath, paths } from '../paths'
@@ -78,12 +79,12 @@ function FollowingUsers({ users }: { users: FollowedUser[] }) {
   const backOrigin = useBackOriginState()
 
   return (
-    <ul className="mypage-panel mypage-menu following-users">
+    <ul className="store-entry-list" role="list">
       {users.map((user) => (
         <li key={user.id}>
-          <Link to={generatePath(paths.sellerProfile, { userId: user.id })} state={backOrigin}>
-            {user.nickname ?? '出品ユーザー'}<Icon name="chevron" />
-          </Link>
+          <StoreEntry to={generatePath(paths.sellerProfile, { userId: user.id })} state={backOrigin} icon="user">
+            <strong>{user.nickname ?? '出品ユーザー'}</strong>
+          </StoreEntry>
         </li>
       ))}
     </ul>
@@ -98,11 +99,15 @@ export function FollowingPage() {
   const showUsers = search.get('view') === 'users'
   return (
     <main className="store-shell mypage">
-      <BackLink to={paths.myPage}>マイページに戻る</BackLink>
+      <BackLink className="store-button" to={paths.myPage}>マイページに戻る</BackLink>
       <h1>フォロー中</h1>
       <nav className="following-views" aria-label="フォロー中の表示切り替え">
-        <Link className="store-button" to={paths.following} aria-current={showUsers ? undefined : 'page'}>新着出品</Link>
-        <Link className="store-button" to={`${paths.following}?view=users`} aria-current={showUsers ? 'page' : undefined}>ユーザー一覧</Link>
+        <Link className="store-button" to={paths.following} aria-current={showUsers ? undefined : 'page'}>
+          <Icon name="tag" />新着出品
+        </Link>
+        <Link className="store-button" to={`${paths.following}?view=users`} aria-current={showUsers ? 'page' : undefined}>
+          <Icon name="users" />ユーザー一覧
+        </Link>
       </nav>
       {showUsers ? (
         <FollowingResults key={`${state.firebaseUid}:users`} firebaseUid={state.firebaseUid} load={getFollowingUsers}

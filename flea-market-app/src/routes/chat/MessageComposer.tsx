@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChatRequestError, sendMessage, type MessageDraft, type MessageTarget, type SentMessage } from '../../api/chat'
+import { Icon } from '../../components/Storefront/Icon'
 
 const maxLength = 1000
 
@@ -18,6 +19,7 @@ export function MessageComposer({ target, firebaseUid, sold, onSent }: {
   const trimmed = body.trim()
   const length = Array.from(trimmed).length
   const readOnly = sold || soldOnSend
+  const showInput = !readOnly || Boolean(body)
 
   useEffect(() => () => submission.current?.abort(), [])
 
@@ -52,25 +54,31 @@ export function MessageComposer({ target, firebaseUid, sold, onSent }: {
 
   return (
     <form className="chat-panel chat-compose" onSubmit={(event) => void submit(event)}>
-      {(!readOnly || body) && (
+      {showInput && (
         <>
           <label htmlFor="chat-body">メッセージ</label>
           <textarea id="chat-body" rows={3} value={body} disabled={sending} readOnly={readOnly}
-            aria-describedby="chat-length"
+            aria-describedby="chat-length" aria-invalid={length > maxLength}
             onChange={(event) => {
               setBody(event.currentTarget.value)
               setError('')
             }} />
-          <p id="chat-length" className={length > maxLength ? 'chat-error' : 'chat-muted'}>{length} / {maxLength}文字</p>
         </>
       )}
       {error && <p className="chat-error" role="alert">{error}</p>}
-      {readOnly
-        ? <p className="chat-muted">売り切れのため、この商品へのメッセージは送信できません。</p>
-        : <button className="store-button store-button--accent" type="submit"
-            disabled={sending || length < 1 || length > maxLength}>
-            {sending ? '送信中…' : error ? '再試行' : '送信する'}
-          </button>}
+      {showInput && (
+        <div className="chat-compose-actions">
+          <p id="chat-length" className={length > maxLength ? 'chat-error' : 'chat-muted'}>{length} / {maxLength}文字</p>
+          {!readOnly && (
+            <button className="store-button store-button--accent chat-send-button" type="submit"
+              disabled={sending || length < 1 || length > maxLength}>
+              {sending ? '送信中…' : error ? '再試行' : '送信する'}
+              <Icon name="send" />
+            </button>
+          )}
+        </div>
+      )}
+      {readOnly && <p className="chat-compose-notice">売り切れのため、この商品へのメッセージは送信できません。</p>}
     </form>
   )
 }

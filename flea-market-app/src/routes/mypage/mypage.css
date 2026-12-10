@@ -15,66 +15,162 @@
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--white);
-}
-
-.mypage-profile,
-.mypage-form {
-  padding: clamp(18px, 4vw, 30px);
+  background: var(--surface);
 }
 
 .mypage-profile {
-  background: var(--sage);
+  padding: clamp(18px, 4vw, 30px);
+  border-radius: var(--control-radius);
   overflow-wrap: anywhere;
 }
 
 .mypage-profile h2 {
-  font-size: clamp(18px, 3vw, 23px);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--accent-strong);
+  font-size: clamp(16px, 2.5vw, 20px);
 }
 
-.mypage-profile p {
-  margin-top: 8px;
+.mypage-profile-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: baseline;
+  gap: 10px clamp(20px, 4vw, 42px);
+  padding-top: clamp(16px, 3vw, 24px);
+}
+
+.mypage-profile-name {
+  font-family: var(--font-serif);
+  font-size: clamp(22px, 3.5vw, 30px);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.mypage-profile-name:only-child {
+  grid-column: 1 / -1;
+}
+
+.mypage-profile-bio {
+  font-size: clamp(14px, 2vw, 16px);
+  line-height: 1.8;
   white-space: pre-wrap;
 }
 
-.mypage-menu {
+.mypage-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 16px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.mypage-menu li + li {
-  border-top: 1px solid var(--border);
+.mypage-shortcuts .mypage-shortcut {
+  display: grid;
+  grid-template: 'icon arrow' auto 'label label' 1fr / minmax(0, 1fr) auto;
+  width: 100%;
+  min-height: clamp(96px, 12vw, 126px);
+  height: 100%;
+  align-items: start;
+  gap: 8px;
+  padding: clamp(12px, 2.4vw, 18px);
+  border-color: var(--border);
+  box-shadow: 0 2px 0 var(--wash);
+  font-size: clamp(14px, 2vw, 17px);
+  text-align: start;
 }
 
-.mypage-menu a {
-  display: flex;
-  min-height: 52px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px clamp(16px, 3.5vw, 26px);
-  border-radius: 7px;
-  font-weight: 700;
-  text-decoration: none;
+.mypage-shortcut-icon {
+  grid-area: icon;
+  display: grid;
+  width: clamp(34px, 5vw, 42px);
+  aspect-ratio: 1;
+  place-items: center;
+  justify-self: start;
+  border-radius: var(--control-radius);
+  color: var(--accent);
+  background: var(--wash);
 }
 
-.mypage-menu a:hover {
-  background: var(--stone);
+.mypage-shortcut-label {
+  grid-area: label;
+  align-self: end;
+  overflow-wrap: anywhere;
 }
 
-.mypage-menu .store-icon {
-  width: 1em;
-  height: 1em;
+.mypage-shortcut > .store-icon {
+  grid-area: arrow;
+  width: 1.1em;
+  height: 1.1em;
   color: var(--muted);
+}
+
+.mypage-shortcut:is(:hover, :focus-visible) .mypage-shortcut-icon {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.mypage-shortcut:is(:hover, :focus-visible) > .store-icon {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mypage-shortcut > .store-icon {
+    transition: transform 150ms ease;
+  }
+
+  .mypage-shortcut:is(:hover, :focus-visible) > .store-icon {
+    transform: translateX(3px);
+  }
+}
+
+.mypage > .logout-action {
+  justify-self: end;
+  margin-top: 6px;
+}
+
+.mypage-form {
+  --form-inset: clamp(16px, 4vw, 30px);
+
+  overflow: hidden;
+}
+
+.mypage-form-header {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 18px);
+  padding: clamp(18px, 3.2vw, 26px) var(--form-inset);
+  border-bottom: 1px solid var(--border);
+  background: var(--wash);
+}
+
+.mypage-form-header h2 {
+  color: var(--accent-strong);
+  font-size: clamp(19px, 2.7vw, 25px);
+}
+
+.mypage-form-header p {
+  margin-top: 4px;
+}
+
+.mypage-form-icon {
+  display: grid;
+  width: clamp(40px, 6vw, 48px);
+  flex: none;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: var(--control-radius);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .mypage-form fieldset {
   display: grid;
   min-inline-size: 0;
-  gap: 20px;
+  gap: clamp(18px, 3vw, 26px);
   margin: 0;
-  padding: 0;
+  padding: clamp(18px, 3vw, 28px) var(--form-inset);
   border: 0;
 }
 
@@ -90,9 +186,10 @@
 .mypage-field input,
 .mypage-field textarea {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   background: var(--paper);
   color: var(--ink);
   font: inherit;
@@ -109,20 +206,32 @@
 }
 
 .mypage-form [role='alert'] {
-  color: var(--rust-hover);
+  color: var(--accent-strong);
 }
 
 .mypage-field [aria-invalid='true'] {
-  border-color: var(--rust);
+  border-color: var(--accent);
 }
 
-.mypage-form button {
-  min-height: 44px;
-  justify-self: start;
+.mypage-form-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  padding: 14px var(--form-inset);
+  border-top: 1px solid var(--border);
+  background: var(--paper);
 }
 
-.mypage-form > p:not(:empty) {
-  margin-top: 12px;
+.mypage-form-actions .store-button {
+  min-width: min(100%, 150px);
+}
+
+.mypage-form-feedback {
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .mypage-items .catalog-items {
@@ -130,29 +239,34 @@
 }
 
 .following-views {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 360px);
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--wash);
 }
 
-.following-views .store-button[aria-current='page'] {
-  background: var(--sage);
-  border-color: var(--muted);
-}
-
-.following-users a {
-  overflow-wrap: anywhere;
-}
-
-.following-users .store-icon {
-  flex: none;
-}
-
-.following-users + .catalog-feedback {
-  margin-top: 16px;
+.following-views .store-button:not([aria-current]) {
+  border-color: transparent;
+  background: transparent;
 }
 
 @media (max-width: 560px) {
+  .mypage-profile-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mypage-form-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mypage-form-feedback p:not(:empty) {
+    margin-bottom: 8px;
+  }
+
   .mypage-items .catalog-items {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

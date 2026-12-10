@@ -2,15 +2,21 @@ import { Link } from 'react-router'
 import { useAuth } from '../../auth/authContext'
 import { LogoutButton } from '../../auth/LogoutButton'
 import { BackLink } from '../../components/Storefront/BackLink'
-import { Icon } from '../../components/Storefront/Icon'
-import { itemListPath, myPageLists, paths } from '../paths'
+import { Icon, type IconName } from '../../components/Storefront/Icon'
+import { itemListPath, myPageLists, paths, type MyPageSection } from '../paths'
 import './mypage.css'
 
-const menu = [
-  { path: paths.following, label: 'フォロー中' },
-  { path: paths.conversations, label: 'メッセージ' },
-  ...myPageLists,
-  { path: paths.accountSettings, label: 'アカウント設定' },
+const listIcons: Record<MyPageSection['collection'], IconName> = {
+  history: 'history',
+  purchases: 'cart',
+  listings: 'tag',
+}
+
+const menu: { path: string; label: string; icon: IconName }[] = [
+  { path: paths.following, label: 'フォロー中', icon: 'users' },
+  { path: paths.conversations, label: 'メッセージ', icon: 'message' },
+  ...myPageLists.map(({ path, label, collection }) => ({ path, label, icon: listIcons[collection] })),
+  { path: paths.accountSettings, label: 'アカウント設定', icon: 'sliders' },
 ]
 
 export function MyPage() {
@@ -18,19 +24,28 @@ export function MyPage() {
   if (state.status !== 'ready') return null
 
   const { nickname, bio } = state.user
+  const name = nickname?.trim() ?? ''
+
   return (
     <main className="store-shell mypage">
       <BackLink to={itemListPath(null, true)}>商品一覧に戻る</BackLink>
       <h1>マイページ</h1>
-      <div className="mypage-panel mypage-profile">
-        <h2>{nickname ?? 'ニックネーム未設定'}</h2>
-        {bio && <p>{bio}</p>}
-      </div>
-      <nav className="mypage-panel" aria-label="マイページメニュー">
-        <ul className="mypage-menu">
-          {menu.map(({ path, label }) => (
+      <section className="mypage-panel mypage-profile" aria-labelledby="mypage-profile-heading">
+        <h2 id="mypage-profile-heading">自己紹介</h2>
+        <div className="mypage-profile-content">
+          <h3 className="mypage-profile-name">{name || 'ニックネーム未設定'}</h3>
+          {bio?.trim() && <p className="mypage-profile-bio">{bio}</p>}
+        </div>
+      </section>
+      <nav aria-label="マイページメニュー">
+        <ul className="mypage-shortcuts" role="list">
+          {menu.map(({ path, label, icon }) => (
             <li key={path}>
-              <Link to={path}>{label}<Icon name="chevron" /></Link>
+              <Link className="store-button mypage-shortcut" to={path}>
+                <span className="mypage-shortcut-icon"><Icon name={icon} /></span>
+                <span className="mypage-shortcut-label">{label}</span>
+                <Icon name="arrow" />
+              </Link>
             </li>
           ))}
         </ul>

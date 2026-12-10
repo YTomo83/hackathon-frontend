@@ -1,13 +1,17 @@
 :root {
-  --paper: #f8f7f3;
-  --ink: #242722;
-  --muted: #5c6155;
-  --border: #dedfd6;
-  --stone: #efeee8;
-  --sage: #e7ebcf;
-  --rust: #bf4b2b;
-  --rust-hover: #a03922;
-  --white: #fff;
+  --paper: #faf3e8;
+  --surface: #fffaf3;
+  --wash: #f2e6d8;
+  --tint: #efe1d2;
+  --ink: #392326;
+  --muted: #70534d;
+  --border: #dcc5b2;
+  --control-border: #9d756d;
+  --accent: #722e3c;
+  --accent-strong: #54212d;
+  --on-accent: #fffaf3;
+  --control-radius: 3px;
+  --font-serif: Georgia, 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', serif;
 
   font-family: Arial, 'Hiragino Sans', 'Yu Gothic', Meiryo, sans-serif;
   line-height: 1.5;
@@ -45,6 +49,10 @@ figure {
   margin: 0;
 }
 
+main :is(h1, h2) {
+  font-family: var(--font-serif);
+}
+
 a {
   color: inherit;
 }
@@ -55,6 +63,6 @@ input {
 }
 
 :focus-visible {
-  outline: 2px solid var(--rust);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
