@@ -1,4 +1,5 @@
-import { Link, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
+import { BackLink } from './components/Storefront/BackLink'
 import { FavoritesProvider } from './components/Storefront/FavoritesProvider'
 import { RouteScroll, StoreFooter, StoreHeader } from './components/Storefront/Storefront'
 import { AuthPage, RequireAuth } from './routes/AuthRoutes'
@@ -56,8 +57,8 @@ function App() {
         {/* 定義済みのルートに一致しないURLでは、トップに戻れる画面を表示する。 */}
         <Route path="*" element={
           <main className="auth-page">
+            <BackLink to={paths.home}>トップに戻る</BackLink>
             <h1>ページが見つかりません</h1>
-            <Link to={paths.home}>トップに戻る</Link>
           </main>
         } />
       </Routes>

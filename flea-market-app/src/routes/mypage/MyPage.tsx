@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
 import { useAuth } from '../../auth/authContext'
 import { LogoutButton } from '../../auth/LogoutButton'
+import { BackLink } from '../../components/Storefront/BackLink'
 import { Icon } from '../../components/Storefront/Icon'
-import { myPageLists, paths } from '../paths'
+import { itemListPath, myPageLists, paths } from '../paths'
 import './mypage.css'
 
 const menu = [
@@ -19,6 +20,7 @@ export function MyPage() {
   const { nickname, bio } = state.user
   return (
     <main className="store-shell mypage">
+      <BackLink to={itemListPath(null, true)}>商品一覧に戻る</BackLink>
       <h1>マイページ</h1>
       <div className="mypage-panel mypage-profile">
         <h2>{nickname ?? 'ニックネーム未設定'}</h2>

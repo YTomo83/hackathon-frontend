@@ -11,13 +11,6 @@
   letter-spacing: -0.035em;
 }
 
-.mypage-back {
-  justify-self: start;
-  color: var(--muted);
-  font-size: 14px;
-  text-underline-offset: 4px;
-}
-
 .mypage-panel {
   min-width: 0;
   border: 1px solid var(--border);

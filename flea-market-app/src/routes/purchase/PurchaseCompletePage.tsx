@@ -2,6 +2,8 @@ import { useCallback } from 'react'
 import { generatePath, Link, useLocation, useNavigationType, useParams } from 'react-router'
 import { getPurchase, PurchaseRequestError, type Purchase } from '../../api/purchases'
 import { useAuth } from '../../auth/authContext'
+import { BackLink } from '../../components/Storefront/BackLink'
+import { useBackOriginState } from '../backNavigation'
 import { ItemPhoto } from '../catalog/ItemPhoto'
 import { itemName, yen } from '../catalog/itemDisplay'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
@@ -15,6 +17,7 @@ const listPath = itemListPath(null, true)
 function CompletedPurchase({ purchase }: { purchase: Purchase }) {
   const { brand, name } = itemName(purchase.item_title)
   const itemPath = generatePath(paths.item, { itemId: purchase.item_id })
+  const backOrigin = useBackOriginState()
 
   return (
     <>
@@ -40,8 +43,8 @@ function CompletedPurchase({ purchase }: { purchase: Purchase }) {
           </div>
         </section>
         <div className="purchase-receipt-actions">
-          <Link className="store-button store-button--accent purchase-action" to={listPath}>商品一覧へ</Link>
-          <Link className="purchase-link" to={itemPath}>商品詳細を見る</Link>
+          <BackLink className="store-button store-button--accent purchase-action" to={listPath}>商品一覧へ</BackLink>
+          <Link className="purchase-link" to={itemPath} state={backOrigin}>商品詳細を見る</Link>
           <p>この商品は売り切れになりました。商品詳細は引き続きご覧いただけます。</p>
         </div>
       </div>
@@ -58,8 +61,9 @@ function FetchPurchase({ purchaseId, firebaseUid }: { purchaseId: string; fireba
   const error = state.error instanceof PurchaseRequestError ? state.error : undefined
   const canRetry = error?.status === undefined || error.status >= 500
   return (
-    <PurchaseError title={title} message={error?.message ?? '購入情報を取得できませんでした。'}
-      retry={canRetry ? retry : undefined} backTo={listPath} backLabel="商品一覧へ" />
+    <PurchaseError title={title} message={error?.message ?? '購入情報を取得できませんでした。'} retry={canRetry ? retry : undefined}>
+      <BackLink to={listPath}>商品一覧へ</BackLink>
+    </PurchaseError>
   )
 }
 

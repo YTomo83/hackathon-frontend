@@ -3,6 +3,7 @@ import { AuthStatus } from '../auth/AuthStatus'
 import { useAuth } from '../auth/authContext'
 import { LoginForm } from '../components/LoginForm/LoginForm'
 import { SignupForm } from '../components/SignupForm/SignupForm'
+import { BackLink } from '../components/Storefront/BackLink'
 import { paths, returnTo } from './paths'
 
 export function RequireAuth() {
@@ -31,6 +32,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
   return (
     <main className="auth-page">
+      <BackLink to={paths.home}>トップに戻る</BackLink>
       <h1>{signingUp ? 'アカウント新規作成' : 'ログイン'}</h1>
       {state.status === 'signedOut' ? (
         <>
@@ -40,7 +42,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
           </Link>
         </>
       ) : <AuthStatus />}
-      <Link to={paths.home}>トップに戻る</Link>
     </main>
   )
 }

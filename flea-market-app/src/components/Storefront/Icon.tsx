@@ -4,6 +4,7 @@ const shapes = {
   cart: <><path d="M2 3h3l2.4 11h11.3l2.3-8H5.7" /><circle cx="9" cy="19" r="1.5" /><circle cx="18" cy="19" r="1.5" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   arrow: <path d="M3 12h17m-6-6 6 6-6 6" />,
+  back: <path d="M21 12H4m6-6-6 6 6 6" />,
   diagonal: <path d="M6 18 18 6M9 6h9v9" />,
   chevron: <path d="m9 5 7 7-7 7" />,
   keyboard: <><rect x="2.5" y="5" width="19" height="14" rx="2" /><path d="M7 5v14m5-14v14m5-14v14M9.5 5v7m5-7v7" /></>,

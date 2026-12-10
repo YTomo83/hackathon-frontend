@@ -3,6 +3,8 @@ import { generatePath, Link, useSearchParams } from 'react-router'
 import { FollowRequestError, getFollowingItems, getFollowingUsers, type FollowedUser } from '../../api/follows'
 import { useAuth } from '../../auth/authContext'
 import { Icon } from '../../components/Storefront/Icon'
+import { BackLink } from '../../components/Storefront/BackLink'
+import { useBackOriginState } from '../backNavigation'
 import { ItemCards } from '../catalog/ItemCards'
 import { itemListPath, paths } from '../paths'
 import '../catalog/catalog.css'
@@ -73,11 +75,13 @@ function FollowingResults<T>({ firebaseUid, load, renderItems, empty }: ResultsP
 }
 
 function FollowingUsers({ users }: { users: FollowedUser[] }) {
+  const backOrigin = useBackOriginState()
+
   return (
     <ul className="mypage-panel mypage-menu following-users">
       {users.map((user) => (
         <li key={user.id}>
-          <Link to={generatePath(paths.sellerProfile, { userId: user.id })}>
+          <Link to={generatePath(paths.sellerProfile, { userId: user.id })} state={backOrigin}>
             {user.nickname ?? '出品ユーザー'}<Icon name="chevron" />
           </Link>
         </li>
@@ -94,7 +98,7 @@ export function FollowingPage() {
   const showUsers = search.get('view') === 'users'
   return (
     <main className="store-shell mypage">
-      <Link className="mypage-back" to={paths.myPage}>マイページに戻る</Link>
+      <BackLink to={paths.myPage}>マイページに戻る</BackLink>
       <h1>フォロー中</h1>
       <nav className="following-views" aria-label="フォロー中の表示切り替え">
         <Link className="store-button" to={paths.following} aria-current={showUsers ? undefined : 'page'}>新着出品</Link>

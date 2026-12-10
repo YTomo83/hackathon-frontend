@@ -11,13 +11,6 @@
   overflow-wrap: anywhere;
 }
 
-.chat-back {
-  justify-self: start;
-  color: var(--muted);
-  font-size: 14px;
-  text-underline-offset: 4px;
-}
-
 .chat-panel {
   min-width: 0;
   margin: 0;

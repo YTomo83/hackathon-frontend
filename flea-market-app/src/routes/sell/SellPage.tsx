@@ -340,7 +340,7 @@ export function SellPage() {
             {submitError && <p className="sell-error sell-submit-error" role="alert">{submitError}</p>}
             <div className="sell-actions">
               <button type="button" className="store-button" disabled={submitting}
-                onClick={() => changeStep(false)}>入力に戻る</button>
+                onClick={() => changeStep(false)}><Icon name="back" />入力に戻る</button>
               <button type="button" className="store-button store-button--accent" disabled={submitting}
                 onClick={confirmListing}>
                 {submitting ? '出品中…' : '出品する'}

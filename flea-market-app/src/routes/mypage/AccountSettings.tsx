@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { ProfileUpdateError, type AppUser, type ProfileChanges, type ProfileErrors } from '../../api/users'
 import { useAuth } from '../../auth/authContext'
+import { BackLink } from '../../components/Storefront/BackLink'
 import { paths } from '../paths'
 import './mypage.css'
 
@@ -104,7 +104,7 @@ export function AccountSettings() {
 
   return (
     <main className="store-shell mypage">
-      <Link className="mypage-back" to={paths.myPage}>マイページに戻る</Link>
+      <BackLink to={paths.myPage}>マイページに戻る</BackLink>
       <h1>アカウント設定</h1>
       <ProfileForm key={state.user.id} user={state.user} />
     </main>
