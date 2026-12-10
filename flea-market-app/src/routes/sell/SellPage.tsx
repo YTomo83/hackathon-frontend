@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { generatePath, Link, useNavigate } from 'react-router'
 import { getCategories, ItemPublishError, publishItem } from '../../api/catalog'
+import { ListingDescriptionError, requestListingDescription } from '../../api/listingDescription'
 import { AudioFilePicker, AudioPlayer } from '../../components/ItemAudio/ItemAudio'
 import { useAudioAttachment } from '../../components/ItemAudio/useAudioAttachment'
 import { Icon } from '../../components/Storefront/Icon'
@@ -21,6 +22,11 @@ const maxSellPhotos = 3
 const maxSellPhotoMiB = 5
 const maxSellPhotoBytes = maxSellPhotoMiB * 1024 * 1024
 const sellPhotoTypes = ['image/jpeg', 'image/png', 'image/webp']
+
+type DescriptionGeneration =
+  | { status: 'idle' | 'loading' | 'applied' }
+  | { status: 'suggested'; description: string }
+  | { status: 'error'; message: string }
 
 function SellFieldLayout({ name, error, hint, children }: {
   name: SellField
@@ -67,8 +73,10 @@ export function SellPage() {
   const [reviewing, setReviewing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [descriptionGeneration, setDescriptionGeneration] = useState<DescriptionGeneration>({ status: 'idle' })
   const heading = useRef<HTMLHeadingElement>(null)
   const submission = useRef<AbortController | null>(null)
+  const descriptionRequest = useRef<{ controller: AbortController; preserveDescription: boolean } | null>(null)
   const photoUrls = useRef(new Set<string>())
   const navigate = useNavigate()
   const { state: categoryRequest, retry } = useCatalogRequest(getCategories)
@@ -77,12 +85,16 @@ export function SellPage() {
     const urls = photoUrls.current
     return () => {
       submission.current?.abort()
+      descriptionRequest.current?.controller.abort()
       for (const url of urls) URL.revokeObjectURL(url)
       urls.clear()
     }
   }, [])
 
   const categories = categoryRequest.status === 'ready' ? categoryRequest.data : []
+  const generationTitle = draft.title.trim()
+  const generationPhoto = photos[0]?.file
+  const canGenerateDescription = !!generationPhoto && !!generationTitle && Array.from(generationTitle).length <= maxTitleLength
   const canRetryCategories = categories.length === 0 && categoryRequest.status !== 'loading'
   const options = {
     ...selectOptions,
@@ -91,6 +103,23 @@ export function SellPage() {
 
   function selectedLabel(name: keyof typeof options) {
     return options[name].find(([value]) => value === draft[name])?.[1] ?? ''
+  }
+
+  function updateDraftField(name: SellField, value: string) {
+    setDraft((previous) => ({ ...previous, [name]: value }))
+    if (errors[name]) setErrors((previous) => ({ ...previous, [name]: undefined }))
+  }
+
+  function changeTitle(event: ChangeEvent<HTMLInputElement>) {
+    const { value } = event.currentTarget
+    if (value.trim() !== generationTitle) cancelDescriptionGeneration()
+    updateDraftField('title', value)
+  }
+
+  function changeDescription(event: ChangeEvent<HTMLTextAreaElement>) {
+    if (descriptionRequest.current) descriptionRequest.current.preserveDescription = true
+    if (descriptionGeneration.status === 'applied') setDescriptionGeneration({ status: 'idle' })
+    updateDraftField('description', event.currentTarget.value)
   }
 
   function fieldProps(name: SellField, hint?: string) {
@@ -106,9 +135,7 @@ export function SellPage() {
       'aria-invalid': errors[name] ? true : undefined,
       'aria-describedby': descriptions.join(' ') || undefined,
       onChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
-        const { value } = event.currentTarget
-        setDraft((previous) => ({ ...previous, [name]: value }))
-        if (errors[name]) setErrors((previous) => ({ ...previous, [name]: undefined }))
+        updateDraftField(name, event.currentTarget.value)
       },
     }
   }
@@ -132,6 +159,7 @@ export function SellPage() {
   }
 
   function changeStep(next: boolean) {
+    if (next && descriptionRequest.current) cancelDescriptionGeneration()
     setSubmitError('')
     setReviewing(next)
     window.requestAnimationFrame(() => {
@@ -195,15 +223,59 @@ export function SellPage() {
     const next = [...photos]
     const [photo] = next.splice(index, 1)
     next.splice(index + direction, 0, photo)
+    if (next[0] !== photos[0]) cancelDescriptionGeneration()
     setPhotos(next)
   }
 
   function removePhoto(index: number) {
+    if (index === 0) cancelDescriptionGeneration()
     const { url } = photos[index]
     URL.revokeObjectURL(url)
     photoUrls.current.delete(url)
     setPhotos(photos.filter((_, position) => position !== index))
     setPhotoError('')
+  }
+
+  function cancelDescriptionGeneration() {
+    descriptionRequest.current?.controller.abort()
+    descriptionRequest.current = null
+    setDescriptionGeneration({ status: 'idle' })
+  }
+
+  function applyDescription(description: string) {
+    setDraft((previous) => ({ ...previous, description }))
+    setErrors((previous) => ({ ...previous, description: undefined }))
+    setDescriptionGeneration({ status: 'applied' })
+  }
+
+  async function generateDescription() {
+    if (descriptionRequest.current || !canGenerateDescription || !generationPhoto) return
+
+    const controller = new AbortController()
+    const request = { controller, preserveDescription: draft.description !== '' }
+    descriptionRequest.current = request
+    setDescriptionGeneration({ status: 'loading' })
+
+    try {
+      const description = await requestListingDescription(generationTitle, generationPhoto, controller.signal)
+      if (controller.signal.aborted) return
+
+      if (request.preserveDescription) {
+        setDescriptionGeneration({ status: 'suggested', description })
+      } else {
+        applyDescription(description)
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setDescriptionGeneration({
+          status: 'error',
+          message: error instanceof ListingDescriptionError
+            ? error.message : '説明文を生成できませんでした。もう一度お試しください。',
+        })
+      }
+    } finally {
+      if (descriptionRequest.current === request) descriptionRequest.current = null
+    }
   }
 
   async function confirmListing() {
@@ -372,7 +444,8 @@ export function SellPage() {
             <section className="sell-section" aria-labelledby="sell-item-heading">
               <h2 id="sell-item-heading">商品の情報</h2>
               <SellFieldLayout name="title" hint={titleHint} error={errors.title}>
-                <input {...fieldProps('title', titleHint)} type="text" placeholder="例）KORG minilogue xd" />
+                <input {...fieldProps('title', titleHint)} type="text" placeholder="例）KORG minilogue xd"
+                  onChange={changeTitle} />
               </SellFieldLayout>
               <div className="sell-field-grid">
                 {selectField('category_id', categoryHint)}
@@ -380,7 +453,32 @@ export function SellPage() {
               </div>
               <SellFieldLayout name="description" hint={descriptionHint} error={errors.description}>
                 <textarea {...fieldProps('description', descriptionHint)} rows={5}
-                  placeholder="例）動作確認済み。純正ACアダプターが付属します。" />
+                  placeholder="例）動作確認済み。純正ACアダプターが付属します。" onChange={changeDescription} />
+                <div className="sell-description-controls">
+                  <button className="store-button" type="button"
+                    disabled={!canGenerateDescription || descriptionGeneration.status === 'loading'}
+                    onClick={generateDescription}>AIで説明文を作る</button>
+                  {(!generationTitle || !generationPhoto) && (
+                    <p className="sell-hint">商品名と写真を追加すると説明文を生成できます。</p>
+                  )}
+                  {descriptionGeneration.status === 'loading' && <p className="sell-hint" role="status">説明文を生成中…</p>}
+                  {descriptionGeneration.status === 'applied' && (
+                    <p className="sell-hint" role="status">説明文を入力しました。内容を確認して編集できます。</p>
+                  )}
+                  {descriptionGeneration.status === 'error' && (
+                    <p className="sell-error" role="alert">{descriptionGeneration.message}</p>
+                  )}
+                  {descriptionGeneration.status === 'suggested' && (
+                    <div className="sell-description-suggestion">
+                      <p className="sell-hint" role="status">AIの説明文案</p>
+                      <p className="sell-description-text">{descriptionGeneration.description}</p>
+                      <button className="store-button" type="button" onClick={() => {
+                        applyDescription(descriptionGeneration.description)
+                        document.getElementById('sell-description')?.focus()
+                      }}>この案を使う</button>
+                    </div>
+                  )}
+                </div>
               </SellFieldLayout>
             </section>
 
