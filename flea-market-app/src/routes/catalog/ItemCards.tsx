@@ -5,7 +5,7 @@ import { useFavorites } from '../../components/Storefront/favoritesContext'
 import { useBackOriginState } from '../backNavigation'
 import { paths } from '../paths'
 import { ItemPhoto } from './ItemPhoto'
-import { itemCondition, itemName, shippingLabel, yen } from './itemDisplay'
+import { itemCondition, shippingLabel, yen } from './itemDisplay'
 
 export function FavoriteButton({ item, compact = false }: { item: ItemSummary; compact?: boolean }) {
   const { ids, toggle } = useFavorites()
@@ -34,29 +34,26 @@ export function ItemCards({ items, categoryId = null, showListingStatus = false 
 
   return (
     <ul className="catalog-items">
-      {items.map((item) => {
-        const { brand, name } = itemName(item.title)
-        return (
-          <li className="catalog-card" key={item.id}>
-            <Link className="catalog-card-link" to={generatePath(paths.item, { itemId: item.id })} state={{ ...backOrigin, categoryId }}>
-              <div className="catalog-card-media">
-                <ItemPhoto src={item.cover_image_url} className="catalog-photo" />
-                {item.status === 'sold' && <span className="catalog-photo-badge">売り切れ</span>}
-                {item.status === 'listed' && (showListingStatus || item.item_condition === 'new') && (
-                  <span className="catalog-photo-badge">{showListingStatus ? '出品中' : 'NEW'}</span>
-                )}
-              </div>
-              <div className="catalog-card-copy">
-                <p className="catalog-card-brand">{brand ?? item.category.name}</p>
-                <h3>{name}</h3>
-                <p className="catalog-card-price"><strong>{yen.format(item.price)}</strong><span>{shippingLabel(item)}</span></p>
-                <p className="catalog-card-note">{itemCondition[item.item_condition]}</p>
-              </div>
-            </Link>
-            <FavoriteButton item={item} compact />
-          </li>
-        )
-      })}
+      {items.map((item) => (
+        <li className="catalog-card" key={item.id}>
+          <Link className="catalog-card-link" to={generatePath(paths.item, { itemId: item.id })} state={{ ...backOrigin, categoryId }}>
+            <div className="catalog-card-media">
+              <ItemPhoto src={item.cover_image_url} className="catalog-photo" />
+              {item.status === 'sold' && <span className="catalog-photo-badge">売り切れ</span>}
+              {item.status === 'listed' && (showListingStatus || item.item_condition === 'new') && (
+                <span className="catalog-photo-badge">{showListingStatus ? '出品中' : 'NEW'}</span>
+              )}
+            </div>
+            <div className="catalog-card-copy">
+              <p className="catalog-card-category">{item.category.name}</p>
+              <h3>{item.title}</h3>
+              <p className="catalog-card-price"><strong>{yen.format(item.price)}</strong><span>{shippingLabel(item)}</span></p>
+              <p className="catalog-card-note">{itemCondition[item.item_condition]}</p>
+            </div>
+          </Link>
+          <FavoriteButton item={item} compact />
+        </li>
+      ))}
     </ul>
   )
 }

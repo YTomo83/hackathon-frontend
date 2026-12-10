@@ -11,7 +11,7 @@ import { FollowButton } from './FollowButton'
 import { FavoriteButton, ItemCards } from './ItemCards'
 import { ItemAudioSection } from './ItemAudioSection'
 import { ItemPhoto } from './ItemPhoto'
-import { itemCondition, itemName, prefectureName, shippingLabel, shippingMethod, yen } from './itemDisplay'
+import { itemCondition, prefectureName, shippingLabel, shippingMethod, yen } from './itemDisplay'
 import { useCatalogRequest } from './useCatalogRequest'
 import './catalog.css'
 
@@ -26,7 +26,6 @@ function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
   const sold = item.status === 'sold'
   const canAdd = !sold && !ownItem
   const loginPath = `${paths.login}?${new URLSearchParams({ next: pathname + search + hash })}`
-  const { brand, name } = itemName(item.title)
 
   useEffect(() => () => submission.current?.abort(), [])
 
@@ -52,8 +51,7 @@ function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
 
   return (
     <div className="detail-summary">
-      {brand && <p className="detail-brand">{brand}</p>}
-      <h1>{name}</h1>
+      <h1>{item.title}</h1>
       <p className="detail-category">{item.category.name}</p>
       <p className="detail-condition">{itemCondition[item.item_condition]}</p>
       <div className="detail-price">
@@ -92,7 +90,6 @@ function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
 }
 
 function ItemSpecifications({ item, sellerFirebaseUid }: { item: ItemDetail; sellerFirebaseUid: string | null }) {
-  const { brand, name } = itemName(item.title)
   return (
     <div className="detail-information">
       <section aria-labelledby="description-heading">
@@ -103,8 +100,7 @@ function ItemSpecifications({ item, sellerFirebaseUid }: { item: ItemDetail; sel
       <section aria-labelledby="specs-heading">
         <h2 id="specs-heading">商品情報</h2>
         <dl className="detail-specs">
-          {brand && <div><dt>ブランド</dt><dd>{brand}</dd></div>}
-          <div><dt>商品名</dt><dd>{name}</dd></div>
+          <div><dt>商品名</dt><dd>{item.title}</dd></div>
           <div><dt>カテゴリー</dt><dd>{item.category.name}</dd></div>
           <div><dt>商品の状態</dt><dd>{itemCondition[item.item_condition]}</dd></div>
           <div><dt>配送料の負担</dt><dd>{item.shipping_fee_payer === 'seller' ? '送料込み（出品者負担）' : '購入者負担（別途送料）'}</dd></div>

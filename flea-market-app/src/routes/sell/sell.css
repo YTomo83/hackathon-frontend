@@ -194,6 +194,27 @@
   color: var(--rust-hover);
 }
 
+.sell-description-controls,
+.sell-description-suggestion {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sell-description-suggestion {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--white);
+}
+
+.sell-description-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .sell-photo-picker {
   position: relative;
   justify-self: start;

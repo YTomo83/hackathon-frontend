@@ -196,7 +196,7 @@
   line-height: 1.23;
 }
 
-.catalog-card-brand,
+.catalog-card-category,
 .catalog-card-note,
 .catalog-card-price span {
   color: var(--muted);
@@ -204,7 +204,7 @@
   line-height: 1.35;
 }
 
-.catalog-card-brand {
+.catalog-card-category {
   margin-bottom: 2px;
   text-transform: uppercase;
 }
@@ -345,13 +345,6 @@
 
 .detail-summary {
   overflow-wrap: anywhere;
-}
-
-.detail-brand {
-  margin-bottom: 7px;
-  font-size: clamp(11px, 0.9vw, 14px);
-  font-weight: 700;
-  text-transform: uppercase;
 }
 
 .detail-summary h1 {
@@ -602,7 +595,7 @@
     padding-right: 0;
   }
 
-  .catalog-card-brand,
+  .catalog-card-category,
   .catalog-card-note,
   .catalog-card-price span {
     font-size: 10px;
