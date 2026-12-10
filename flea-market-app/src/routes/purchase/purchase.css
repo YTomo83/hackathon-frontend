@@ -7,6 +7,10 @@
   padding: 22px 0 clamp(72px, 10vw, 146px);
 }
 
+.purchase-confirm > .back-link {
+  margin-bottom: 8px;
+}
+
 .purchase-breadcrumbs {
   display: flex;
   flex-wrap: wrap;
@@ -257,11 +261,6 @@
   font-size: 14px;
   font-weight: 700;
   text-underline-offset: 3px;
-}
-
-.purchase-payment .purchase-link {
-  align-self: center;
-  margin-top: 32px;
 }
 
 .purchase-guide {

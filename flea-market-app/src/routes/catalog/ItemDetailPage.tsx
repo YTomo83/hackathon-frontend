@@ -4,6 +4,8 @@ import { recordItemView } from '../../api/accountItems'
 import { addCartItem, CartRequestError } from '../../api/cart'
 import { CatalogRequestError, getCoViewedItems, getItem, getItems, type ItemDetail } from '../../api/catalog'
 import { useAuth } from '../../auth/authContext'
+import { BackLink } from '../../components/Storefront/BackLink'
+import { useBackOriginState } from '../backNavigation'
 import { itemListPath, paths } from '../paths'
 import { FollowButton } from './FollowButton'
 import { FavoriteButton, ItemCards } from './ItemCards'
@@ -16,6 +18,7 @@ import './catalog.css'
 function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }) {
   const { state } = useAuth()
   const { pathname, search, hash } = useLocation()
+  const backOrigin = useBackOriginState()
   const submission = useRef<AbortController | null>(null)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
@@ -75,7 +78,7 @@ function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
           </button>
         )}
         <FavoriteButton item={item} />
-        {canAdd && <Link className="store-button detail-question-link" to={generatePath(paths.itemQuestion, { itemId: item.id })}>
+        {canAdd && <Link className="store-button detail-question-link" to={generatePath(paths.itemQuestion, { itemId: item.id })} state={backOrigin}>
           出品者に質問する
         </Link>}
       </div>
@@ -115,11 +118,13 @@ function ItemSpecifications({ item, sellerFirebaseUid }: { item: ItemDetail; sel
 }
 
 function DetailSidebar({ item, ownItem }: { item: ItemDetail; ownItem: boolean }) {
+  const backOrigin = useBackOriginState()
+
   return (
     <aside className="detail-sidebar" aria-label="購入前の確認">
       <section className="detail-aside-card" aria-labelledby="seller-heading">
         <h2 id="seller-heading">出品者</h2>
-        <Link className="detail-seller" to={generatePath(paths.sellerProfile, { userId: item.seller_id })}>
+        <Link className="detail-seller" to={generatePath(paths.sellerProfile, { userId: item.seller_id })} state={backOrigin}>
           {item.seller_nickname ?? '出品ユーザー'}
         </Link>
         {ownItem && <p>あなたの出品</p>}
@@ -131,7 +136,7 @@ function DetailSidebar({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
           ? <Link className="store-button" to={paths.conversations}>メッセージを見る</Link>
           : item.status === 'sold'
             ? <p>売り切れのため新しいメッセージは送信できません。</p>
-            : <Link className="store-button" to={generatePath(paths.itemQuestion, { itemId: item.id })}>出品者に質問する</Link>}
+            : <Link className="store-button" to={generatePath(paths.itemQuestion, { itemId: item.id })} state={backOrigin}>出品者に質問する</Link>}
       </section>
     </aside>
   )
@@ -255,7 +260,6 @@ function ItemDetails({ itemId, categoryId }: { itemId: string; categoryId: strin
 
   return (
     <div className="detail-fallback">
-      <Link to={itemListPath(categoryId, true)}>一覧に戻る</Link>
       {state.status === 'loading' ? (
         <p className="catalog-panel" role="status">商品を読み込み中…</p>
       ) : state.error instanceof CatalogRequestError && (state.error.status === 404 || state.error.status === 422) ? (
@@ -279,6 +283,7 @@ export function ItemDetailPage() {
 
   return (
     <main className="store-shell catalog-detail-page">
+      <BackLink to={itemListPath(categoryId, true)} restoreOrigin>商品一覧に戻る</BackLink>
       {itemId ? <ItemDetails key={itemId} itemId={itemId} categoryId={categoryId} /> : <h1>商品が見つかりません</h1>}
     </main>
   )

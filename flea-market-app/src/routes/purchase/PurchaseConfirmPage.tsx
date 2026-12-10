@@ -4,6 +4,7 @@ import { CartRequestError, getCart } from '../../api/cart'
 import { CatalogRequestError, getItem, type ItemDetail } from '../../api/catalog'
 import { confirmPurchase, PurchaseRequestError } from '../../api/purchases'
 import { useAuth } from '../../auth/authContext'
+import { BackLink } from '../../components/Storefront/BackLink'
 import { ItemPhoto } from '../catalog/ItemPhoto'
 import { itemCondition, itemName, prefectureName, shippingMethod, yen } from '../catalog/itemDisplay'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
@@ -119,7 +120,6 @@ function Confirmation({ item, buyerId, firebaseUid }: { item: ItemDetail; buyerI
             {!failure && !submitting && (
               <p className="purchase-payment-note">ボタンを押すと購入が確定します。</p>
             )}
-            <Link className="purchase-link" to={paths.cart}>カートに戻る</Link>
           </section>
           <aside className="purchase-guide">
             <h2>購入前にご確認ください</h2>
@@ -141,15 +141,16 @@ function ConfirmItem({ itemId, buyerId, firebaseUid }: { itemId: string; buyerId
   if (state.status === 'ready') {
     const { item, cartItem } = state.data
     if (item.status === 'sold' || cartItem?.status === 'sold') {
-      return <PurchaseError title={title} message="この商品は売り切れです。" backTo={paths.cart} backLabel="カートに戻る" />
+      return <PurchaseError title={title} message="この商品は売り切れです。" />
     }
     if (item.seller_id === buyerId) {
-      return <PurchaseError title={title} message="自分の出品は購入できません。" backTo={paths.cart} backLabel="カートに戻る" />
+      return <PurchaseError title={title} message="自分の出品は購入できません。" />
     }
     if (!cartItem) {
       return (
-        <PurchaseError title={title} message="商品をカートに追加してから購入してください。"
-          backTo={generatePath(paths.item, { itemId: item.id })} backLabel="商品詳細へ" />
+        <PurchaseError title={title} message="商品をカートに追加してから購入してください。">
+          <Link className="purchase-link" to={generatePath(paths.item, { itemId: item.id })}>商品詳細へ</Link>
+        </PurchaseError>
       )
     }
     return <Confirmation item={item} buyerId={buyerId} firebaseUid={firebaseUid} />
@@ -159,7 +160,7 @@ function ConfirmItem({ itemId, buyerId, firebaseUid }: { itemId: string; buyerId
   const message = state.error instanceof CartRequestError ? state.error.message : '商品とカートの情報を取得できませんでした。'
   return (
     <PurchaseError title={title} message={missing ? '商品が見つかりません。' : message}
-      retry={missing ? undefined : retry} backTo={paths.cart} backLabel="カートに戻る" />
+      retry={missing ? undefined : retry} />
   )
 }
 
@@ -169,6 +170,7 @@ export function PurchaseConfirmPage() {
   if (!itemId || state.status !== 'ready') return null
   return (
     <main className="store-shell purchase-page purchase-confirm">
+      <BackLink to={paths.cart} restoreOrigin>カートに戻る</BackLink>
       <ConfirmItem key={`${state.firebaseUid}/${itemId}`} buyerId={state.user.id} firebaseUid={state.firebaseUid} itemId={itemId} />
     </main>
   )

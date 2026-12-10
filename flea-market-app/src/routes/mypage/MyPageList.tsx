@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { AccountItemsError, getAccountItems } from '../../api/accountItems'
 import type { ItemSummary } from '../../api/catalog'
 import { useAuth } from '../../auth/authContext'
+import { BackLink } from '../../components/Storefront/BackLink'
 import { ItemCards } from '../catalog/ItemCards'
 import { itemListPath, paths, type MyPageSection } from '../paths'
 import '../catalog/catalog.css'
@@ -72,7 +73,7 @@ export function MyPageList({ section }: { section: MyPageSection }) {
 
   return (
     <main className="store-shell mypage">
-      <Link className="mypage-back" to={paths.myPage}>マイページに戻る</Link>
+      <BackLink to={paths.myPage}>マイページに戻る</BackLink>
       <h1>{section.label}</h1>
       <AccountItemResults key={`${state.firebaseUid}:${section.collection}`} section={section} firebaseUid={state.firebaseUid} />
     </main>

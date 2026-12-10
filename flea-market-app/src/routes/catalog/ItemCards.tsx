@@ -2,6 +2,7 @@ import { generatePath, Link } from 'react-router'
 import type { ItemSummary } from '../../api/catalog'
 import { Icon } from '../../components/Storefront/Icon'
 import { useFavorites } from '../../components/Storefront/favoritesContext'
+import { useBackOriginState } from '../backNavigation'
 import { paths } from '../paths'
 import { ItemPhoto } from './ItemPhoto'
 import { itemCondition, itemName, shippingLabel, yen } from './itemDisplay'
@@ -29,13 +30,15 @@ export function ItemCards({ items, categoryId = null, showListingStatus = false 
   categoryId?: string | null
   showListingStatus?: boolean
 }) {
+  const backOrigin = useBackOriginState()
+
   return (
     <ul className="catalog-items">
       {items.map((item) => {
         const { brand, name } = itemName(item.title)
         return (
           <li className="catalog-card" key={item.id}>
-            <Link className="catalog-card-link" to={generatePath(paths.item, { itemId: item.id })} state={{ categoryId }}>
+            <Link className="catalog-card-link" to={generatePath(paths.item, { itemId: item.id })} state={{ ...backOrigin, categoryId }}>
               <div className="catalog-card-media">
                 <ItemPhoto src={item.cover_image_url} className="catalog-photo" />
                 {item.status === 'sold' && <span className="catalog-photo-badge">売り切れ</span>}

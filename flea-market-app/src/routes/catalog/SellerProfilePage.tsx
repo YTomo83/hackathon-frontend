@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { CatalogRequestError, getPublicListings, getPublicProfile, type ItemPage } from '../../api/catalog'
-import { paths } from '../paths'
+import { BackLink } from '../../components/Storefront/BackLink'
+import { itemListPath } from '../paths'
 import { FollowButton } from './FollowButton'
 import { ItemCards } from './ItemCards'
 import { useCatalogRequest } from './useCatalogRequest'
@@ -63,7 +64,6 @@ function ProfileNotFound() {
   return (
     <div className="catalog-panel catalog-feedback">
       <h1>ユーザーが見つかりません</h1>
-      <Link to={paths.home}>トップに戻る</Link>
     </div>
   )
 }
@@ -102,6 +102,7 @@ export function SellerProfilePage() {
 
   return (
     <main className="store-shell seller-profile-page">
+      <BackLink to={itemListPath(null, true)} restoreOrigin>商品一覧に戻る</BackLink>
       {userId ? <SellerProfile key={userId} userId={userId} /> : <ProfileNotFound />}
     </main>
   )

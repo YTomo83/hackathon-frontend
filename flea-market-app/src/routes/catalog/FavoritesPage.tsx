@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
-import { Link } from 'react-router'
 import { CatalogRequestError, getItem } from '../../api/catalog'
+import { BackLink } from '../../components/Storefront/BackLink'
 import { useFavorites } from '../../components/Storefront/favoritesContext'
 import { itemListPath } from '../paths'
 import { ItemCards } from './ItemCards'
@@ -24,6 +24,7 @@ export function FavoritesPage() {
 
   return (
     <main className="store-shell favorites-page">
+      <BackLink to={itemListPath(null, true)}>商品一覧に戻る</BackLink>
       <h1>お気に入り</h1>
       {ids.length > 0 && state.status === 'loading' && <p className="catalog-panel" role="status">商品を読み込み中…</p>}
       {ids.length > 0 && state.status === 'failed' && (
@@ -36,7 +37,6 @@ export function FavoritesPage() {
       {(ids.length === 0 || (state.status === 'ready' && items.length === 0)) && (
         <div className="catalog-panel catalog-feedback">
           <p>お気に入りの商品はまだありません。</p>
-          <Link className="store-button" to={itemListPath(null, true)}>機材を探す</Link>
         </div>
       )}
     </main>

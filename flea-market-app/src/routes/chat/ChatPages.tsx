@@ -5,6 +5,8 @@ import {
   type ChatItem, type ChatMessage, type Conversation, type ConversationPage,
 } from '../../api/chat'
 import { useAuth } from '../../auth/authContext'
+import { BackLink } from '../../components/Storefront/BackLink'
+import { useBackOriginState } from '../backNavigation'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
 import { paths } from '../paths'
 import { MessageComposer } from './MessageComposer'
@@ -30,12 +32,13 @@ function ChatError({ message, retry }: { message: string; retry?: () => void }) 
   )
 }
 
-function ChatItemHeading({ item, nickname }: { item: ChatItem; nickname: string }) {
+function ChatItemHeading({ item, nickname, showItemLink = true }: { item: ChatItem; nickname: string; showItemLink?: boolean }) {
+  const backOrigin = useBackOriginState()
   return (
     <header className="chat-panel chat-heading">
       <h1>{item.item_title}</h1>
       <p>相手 <strong>{nickname}</strong></p>
-      <Link to={generatePath(paths.item, { itemId: item.item_id })}>商品詳細を見る</Link>
+      {showItemLink && <Link to={generatePath(paths.item, { itemId: item.item_id })} state={backOrigin}>商品詳細を見る</Link>}
     </header>
   )
 }
@@ -58,11 +61,11 @@ function ItemQuestion({ itemId, firebaseUid }: { itemId: string; firebaseUid: st
 
   return (
     <main className="store-shell chat">
-      <Link className="chat-back" to={generatePath(paths.item, { itemId })}>商品詳細に戻る</Link>
+      <BackLink to={generatePath(paths.item, { itemId })} restoreOrigin>商品詳細に戻る</BackLink>
       {state.status === 'loading' && <p role="status">質問画面を読み込み中…</p>}
       {state.status === 'failed' && <ChatError message={errorMessage(state.error)} retry={retry} />}
       {state.status === 'ready' && <>
-        <ChatItemHeading item={state.data} nickname={state.data.other_nickname ?? '出品者'} />
+        <ChatItemHeading item={state.data} nickname={state.data.other_nickname ?? '出品者'} showItemLink={false} />
         <MessageComposer target={{ itemId }} firebaseUid={firebaseUid} sold={state.data.item_status === 'sold'}
           onSent={({ conversation_id }) => { void navigate(conversationPath(conversation_id), { replace: true }) }} />
       </>}
@@ -81,7 +84,7 @@ function Inbox({ firebaseUid }: { firebaseUid: string }) {
   const cursor = cursors.at(-1) ?? null
   return (
     <main className="store-shell chat">
-      <Link className="chat-back" to={paths.myPage}>マイページに戻る</Link>
+      <BackLink to={paths.myPage}>マイページに戻る</BackLink>
       <h1>メッセージ</h1>
       <InboxPage key={cursor} firebaseUid={firebaseUid} cursor={cursor}
         previous={() => setCursors((current) => current.slice(0, -1))}
@@ -252,7 +255,7 @@ function ConversationRoom({ conversationId, firebaseUid, userId }: {
 
   return (
     <main className="store-shell chat">
-      <Link className="chat-back" to={paths.conversations}>メッセージ一覧に戻る</Link>
+      <BackLink to={paths.conversations}>メッセージ一覧に戻る</BackLink>
       {error && <ChatError message={error} retry={retry} />}
       {!history && !error && <p role="status">会話を読み込み中…</p>}
       {history && (

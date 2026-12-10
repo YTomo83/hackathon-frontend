@@ -3,6 +3,8 @@ import { generatePath, Link } from 'react-router'
 import { CartRequestError, getCart, removeCartItem } from '../../api/cart'
 import type { ItemSummary } from '../../api/catalog'
 import { useAuth } from '../../auth/authContext'
+import { BackLink } from '../../components/Storefront/BackLink'
+import { useBackOriginState } from '../backNavigation'
 import { ItemPhoto } from '../catalog/ItemPhoto'
 import { yen } from '../catalog/itemDisplay'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
@@ -16,6 +18,7 @@ function CartItem({ item, firebaseUid, onRemove }: {
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState('')
   const sold = item.status === 'sold'
+  const backOrigin = useBackOriginState()
 
   useEffect(() => () => submission.current?.abort(), [])
 
@@ -49,7 +52,7 @@ function CartItem({ item, firebaseUid, onRemove }: {
           </span>
           <span>{item.category.name}</span>
         </div>
-        <h2><Link to={generatePath(paths.item, { itemId: item.id })}>{item.title}</Link></h2>
+        <h2><Link to={generatePath(paths.item, { itemId: item.id })} state={backOrigin}>{item.title}</Link></h2>
         <p className="cart-item-price">
           <strong>{yen.format(item.price)}</strong>
           <span>{item.shipping_fee_payer === 'seller' ? '送料込み（出品者負担）' : '別途送料（購入者負担）'}</span>
@@ -60,7 +63,7 @@ function CartItem({ item, firebaseUid, onRemove }: {
           <button className="store-button" type="button" disabled>購入手続きへ</button>
         ) : (
           <Link className="store-button store-button--accent" to={generatePath(paths.purchase, { itemId: item.id })}
-            aria-label={`${item.title}の購入手続きへ`}>
+            state={backOrigin} aria-label={`${item.title}の購入手続きへ`}>
             購入手続きへ
           </Link>
         )}
@@ -121,7 +124,7 @@ export function CartPage() {
     <main className="store-shell cart-page">
       <header className="cart-heading">
         <h1>カート</h1>
-        <Link to={itemListPath(null, true)}>商品一覧へ</Link>
+        <BackLink to={itemListPath(null, true)}>商品一覧に戻る</BackLink>
       </header>
       <CartResults key={state.firebaseUid} firebaseUid={state.firebaseUid} />
     </main>
