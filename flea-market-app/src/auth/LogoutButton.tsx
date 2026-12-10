@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { signOut } from 'firebase/auth'
 import { useNavigate } from 'react-router'
+import { Icon } from '../components/Storefront/Icon'
 import { fireAuth } from '../firebase'
 import { paths } from '../routes/paths'
 
@@ -24,6 +25,7 @@ export function LogoutButton() {
   return (
     <div className="logout-action">
       <button className="store-button" type="button" onClick={logOut} disabled={pending}>
+        <Icon name="logout" />
         {pending ? 'ログアウト中…' : 'ログアウト'}
       </button>
       {error && <p role="alert">{error}</p>}

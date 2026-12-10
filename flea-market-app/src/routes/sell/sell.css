@@ -64,7 +64,7 @@
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: var(--stone);
+  background: var(--wash);
   font-size: 13px;
   font-weight: 700;
 }
@@ -75,7 +75,7 @@
 }
 
 .sell-steps li[aria-current] span {
-  color: var(--white);
+  color: var(--surface);
   background: var(--ink);
 }
 
@@ -121,8 +121,8 @@
   margin-left: 5px;
   padding: 1px 6px;
   border-radius: 4px;
-  color: var(--rust-hover);
-  background: var(--stone);
+  color: var(--accent-strong);
+  background: var(--wash);
   font-size: 11px;
   vertical-align: 1px;
 }
@@ -137,12 +137,12 @@
   border: 1px solid var(--border);
   border-radius: 5px;
   color: var(--ink);
-  background: var(--white);
+  background: var(--surface);
   font: inherit;
 }
 
 .sell-field [aria-invalid='true'] {
-  border-color: var(--rust-hover);
+  border-color: var(--accent-strong);
 }
 
 .sell-field :is(input, textarea)::placeholder,
@@ -152,7 +152,7 @@
 }
 
 .sell-field select:disabled {
-  background: var(--stone);
+  background: var(--wash);
 }
 
 .sell-field textarea {
@@ -191,7 +191,7 @@
 }
 
 .sell-error {
-  color: var(--rust-hover);
+  color: var(--accent-strong);
 }
 
 .sell-description-controls,
@@ -207,7 +207,7 @@
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: var(--white);
+  background: var(--surface);
 }
 
 .sell-description-text {
@@ -256,7 +256,7 @@
   width: 100%;
   aspect-ratio: 3 / 2;
   border-radius: 4px;
-  background: var(--stone);
+  background: var(--wash);
   object-fit: contain;
 }
 
@@ -266,27 +266,17 @@
   gap: 3px;
 }
 
-.sell-photo-actions button {
+.sell-photo-actions .store-button {
   min-height: 36px;
-  padding: 3px 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  color: var(--ink);
-  background: var(--white);
-  font: inherit;
-  cursor: pointer;
-}
-
-.sell-photo-actions button:disabled {
-  opacity: 0.45;
-  cursor: default;
+  padding: 3px 8px;
+  font-size: 12px;
 }
 
 .sell-retry {
   justify-self: start;
   padding: 3px 0;
   border: 0;
-  color: var(--rust-hover);
+  color: var(--accent-strong);
   background: transparent;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -360,7 +350,7 @@
   padding: clamp(16px, 1.75vw, 25px);
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: var(--white);
+  background: var(--surface);
   overflow-wrap: anywhere;
 }
 
@@ -384,7 +374,7 @@
 .sell-preview-condition {
   padding: 4px 9px;
   border-radius: 4px;
-  background: var(--sage);
+  background: var(--tint);
   font-size: 12px;
   font-weight: 700;
 }
@@ -410,7 +400,7 @@
   padding: 2px clamp(13px, 1.5vw, 22px);
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: var(--white);
+  background: var(--surface);
 }
 
 .sell-review-rows > div {

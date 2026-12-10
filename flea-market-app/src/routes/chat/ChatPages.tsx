@@ -6,6 +6,8 @@ import {
 } from '../../api/chat'
 import { useAuth } from '../../auth/authContext'
 import { BackLink } from '../../components/Storefront/BackLink'
+import { Icon } from '../../components/Storefront/Icon'
+import { StoreEntry } from '../../components/Storefront/StoreEntry'
 import { useBackOriginState } from '../backNavigation'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
 import { paths } from '../paths'
@@ -38,7 +40,11 @@ function ChatItemHeading({ item, nickname, showItemLink = true }: { item: ChatIt
     <header className="chat-panel chat-heading">
       <h1>{item.item_title}</h1>
       <p>相手 <strong>{nickname}</strong></p>
-      {showItemLink && <Link to={generatePath(paths.item, { itemId: item.item_id })} state={backOrigin}>商品詳細を見る</Link>}
+      {showItemLink && (
+        <Link className="store-button" to={generatePath(paths.item, { itemId: item.item_id })} state={backOrigin}>
+          商品詳細を見る <Icon name="arrow" />
+        </Link>
+      )}
     </header>
   )
 }
@@ -84,7 +90,7 @@ function Inbox({ firebaseUid }: { firebaseUid: string }) {
   const cursor = cursors.at(-1) ?? null
   return (
     <main className="store-shell chat">
-      <BackLink to={paths.myPage}>マイページに戻る</BackLink>
+      <BackLink className="store-button" to={paths.myPage}>マイページに戻る</BackLink>
       <h1>メッセージ</h1>
       <InboxPage key={cursor} firebaseUid={firebaseUid} cursor={cursor}
         previous={() => setCursors((current) => current.slice(0, -1))}
@@ -124,24 +130,26 @@ function InboxPage({ firebaseUid, cursor, previous, next }: {
       {page && (
         page.conversations.length === 0
           ? <p className="chat-panel">{cursor ? 'このページに会話はありません。' : '会話はまだありません。'}</p>
-          : <ul className="chat-panel chat-inbox">
+          : <ul className="store-entry-list" role="list">
               {page.conversations.map((conversation) => (
                 <li key={conversation.id}>
-                  <Link to={conversationPath(conversation.id)}>
+                  <StoreEntry to={conversationPath(conversation.id)} icon="message">
                     <strong>{conversation.item_title}</strong>
-                    <span className="chat-muted">{otherName(conversation)}{conversation.item_status === 'sold' && ' · 売り切れ'}</span>
-                    <time className="chat-muted" dateTime={conversation.last_message_at}>
-                      {dateFormat.format(new Date(conversation.last_message_at))}
-                    </time>
-                  </Link>
+                    <span className="chat-inbox-meta">
+                      <span>{otherName(conversation)}{conversation.item_status === 'sold' && ' · 売り切れ'}</span>
+                      <time dateTime={conversation.last_message_at}>
+                        {dateFormat.format(new Date(conversation.last_message_at))}
+                      </time>
+                    </span>
+                  </StoreEntry>
                 </li>
               ))}
             </ul>
       )}
       {(cursor || nextCursor) && (
         <nav className="chat-pagination" aria-label="会話一覧のページ切り替え">
-          {cursor && <button className="store-button" type="button" onClick={previous}>前へ</button>}
-          {nextCursor && <button className="store-button" type="button" onClick={() => next(nextCursor)}>次へ</button>}
+          {cursor && <button className="store-button" type="button" onClick={previous}><Icon name="back" />前へ</button>}
+          {nextCursor && <button className="store-button" type="button" onClick={() => next(nextCursor)}>次へ<Icon name="arrow" /></button>}
         </nav>
       )}
     </>
@@ -255,39 +263,45 @@ function ConversationRoom({ conversationId, firebaseUid, userId }: {
 
   return (
     <main className="store-shell chat">
-      <BackLink to={paths.conversations}>メッセージ一覧に戻る</BackLink>
+      <BackLink className="store-button" to={paths.conversations}>メッセージ一覧に戻る</BackLink>
       {error && <ChatError message={error} retry={retry} />}
       {!history && !error && <p role="status">会話を読み込み中…</p>}
       {history && (
         <>
           <ChatItemHeading item={history.conversation} nickname={otherName(history.conversation)} />
-          <section className="chat-panel chat-history" aria-label="メッセージ履歴">
-            {history.hasOlder && (
-              <button className="store-button" type="button" disabled={loadingOlder} onClick={() => void loadOlder()}>
-                {loadingOlder ? '読み込み中…' : '以前のメッセージを表示'}
-              </button>
-            )}
-            {olderError && <p className="chat-error" role="alert">{olderError}</p>}
-            <div className="chat-scroll" ref={scrollArea} tabIndex={0} role="region" aria-label="会話の内容">
-              <ol className="chat-messages">
-                {history.messages.map((message) => (
-                  <li key={message.id} className={message.sender_id === userId ? 'chat-message chat-message--mine' : 'chat-message'}>
-                    <div className="chat-message-meta">
-                      <strong>{message.sender_id === userId ? '自分' : otherName(history.conversation)}</strong>
-                      <time dateTime={message.created_at}>{dateFormat.format(new Date(message.created_at))}</time>
-                    </div>
-                    <p>{message.body}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </section>
-          <MessageComposer target={{ conversationId }} firebaseUid={firebaseUid} sold={history.conversation.item_status === 'sold'}
-            onSent={({ message }) => {
-              scrollSnapshot.current = 'bottom'
-              setHistory((current) => current && { ...current, messages: mergeMessages(current.messages, [message]) })
-              retry()
-            }} />
+          <div className="chat-panel chat-thread">
+            <section className="chat-history" aria-label="メッセージ履歴">
+              {history.hasOlder && (
+                <button className="store-button" type="button" disabled={loadingOlder} onClick={() => void loadOlder()}>
+                  <Icon name="history" />
+                  {loadingOlder ? '読み込み中…' : '以前のメッセージを表示'}
+                </button>
+              )}
+              {olderError && <p className="chat-error" role="alert">{olderError}</p>}
+              <div className="chat-scroll" ref={scrollArea} tabIndex={0} role="region" aria-label="会話の内容">
+                <ol className="chat-messages" role="list">
+                  {history.messages.map((message) => {
+                    const mine = message.sender_id === userId
+                    return (
+                      <li key={message.id} className={mine ? 'chat-message chat-message--mine' : 'chat-message'}>
+                        <div className="chat-message-meta">
+                          <strong>{mine ? '自分' : otherName(history.conversation)}</strong>
+                          <time dateTime={message.created_at}>{dateFormat.format(new Date(message.created_at))}</time>
+                        </div>
+                        <p className="chat-bubble">{message.body}</p>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </div>
+            </section>
+            <MessageComposer target={{ conversationId }} firebaseUid={firebaseUid} sold={history.conversation.item_status === 'sold'}
+              onSent={({ message }) => {
+                scrollSnapshot.current = 'bottom'
+                setHistory((current) => current && { ...current, messages: mergeMessages(current.messages, [message]) })
+                retry()
+              }} />
+          </div>
         </>
       )}
     </main>

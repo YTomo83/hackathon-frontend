@@ -23,7 +23,12 @@
 }
 
 .back-link:not(.store-button):hover {
-  color: var(--rust-hover);
+  color: var(--accent-strong);
+}
+
+.store-header {
+  border-top: 4px solid var(--accent);
+  border-bottom: 1px solid var(--border);
 }
 
 .store-header-inner {
@@ -45,9 +50,10 @@
 
 .store-brand strong,
 .store-footer-brand {
-  font-size: clamp(19px, 2.05vw, 30px);
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-family: var(--font-serif);
+  font-size: clamp(21px, 2.4vw, 35px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
 }
 
 .store-brand span {
@@ -60,28 +66,29 @@
   display: flex;
   min-height: clamp(34px, 3.4vw, 50px);
   align-items: stretch;
-  border-radius: 6px;
-  background: var(--stone);
+  border-radius: var(--control-radius);
+  background: var(--wash);
   font-size: clamp(11px, 0.96vw, 14px);
 }
 
 .store-search:focus-within {
-  outline: 2px solid var(--rust);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.store-search button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
 }
 
 .store-search button {
   display: grid;
   place-items: center;
-  padding-inline: 12px 8px;
+  padding: 0 10px 0 14px;
+  border: 0;
+  border-radius: var(--control-radius) 0 0 var(--control-radius);
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.store-search button:hover {
+  background: var(--tint);
 }
 
 .store-search input {
@@ -114,6 +121,7 @@
 }
 
 .store-menu a:not(.store-button):hover {
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -125,6 +133,10 @@
   gap: 7px;
 }
 
+.store-menu a:not(.store-button) .store-icon {
+  color: var(--accent);
+}
+
 .store-account-link {
   min-width: 0;
   max-width: 14em;
@@ -134,43 +146,121 @@
 
 .store-button {
   display: inline-flex;
-  min-height: clamp(34px, 3.55vw, 52px);
+  min-height: clamp(44px, 3.55vw, 52px);
   align-items: center;
   justify-content: center;
   gap: 9px;
-  padding: 7px clamp(12px, 1.7vw, 25px);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  color: var(--ink);
-  background: transparent;
-  font-size: clamp(11px, 0.98vw, 14px);
+  padding: 8px clamp(14px, 1.7vw, 25px);
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
+  color: var(--accent-strong);
+  background: var(--surface);
+  font-size: clamp(12px, 0.98vw, 14px);
   font-weight: 700;
+  line-height: 1.4;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
 }
 
 .store-button:not(:disabled):hover {
-  border-color: var(--muted);
-  background: var(--stone);
+  border-color: var(--accent);
+  background: var(--tint);
 }
 
-.store-button--accent {
-  border-color: var(--rust);
-  color: var(--white);
-  background: var(--rust);
+.store-button--accent,
+.store-button[aria-current='page'] {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
-.store-button--accent:not(:disabled):hover {
-  border-color: var(--rust-hover);
-  background: var(--rust-hover);
+:is(.store-button--accent, .store-button[aria-current='page']):not(:disabled):hover {
+  border-color: var(--accent-strong);
+  background: var(--accent-strong);
+}
+
+.store-button:not(:disabled):active {
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .store-button:disabled {
   border-color: var(--border);
   color: var(--muted);
-  background: var(--stone);
+  background: var(--wash);
   cursor: default;
+}
+
+.store-entry-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 70px;
+  align-items: center;
+  gap: clamp(10px, 2vw, 18px);
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 2px 0 var(--wash);
+  text-decoration: none;
+}
+
+.store-entry:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: var(--wash);
+}
+
+.store-entry-icon,
+.store-entry-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  aspect-ratio: 1;
+}
+
+.store-entry-icon {
+  width: clamp(34px, 5vw, 44px);
+  border-radius: var(--control-radius);
+  background: var(--tint);
+  font-size: clamp(13px, 1.6vw, 16px);
+}
+
+.store-entry-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.store-entry-arrow {
+  width: clamp(28px, 4vw, 34px);
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.store-entry:is(:hover, :focus-visible) .store-entry-arrow {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .store-button,
+  .store-entry,
+  .store-entry-arrow {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
 }
 
 .store-sell-link {
@@ -203,7 +293,7 @@
 .store-footer-main p,
 .store-footer-main a:not(.store-footer-brand),
 .store-footer-bottom {
-  color: #c6c8bc;
+  color: #dec7bb;
   font-size: clamp(10px, 0.8vw, 12px);
 }
 
@@ -223,7 +313,7 @@
 .store-footer-bottom {
   margin-top: clamp(20px, 2.5vw, 36px);
   padding-block: 12px;
-  border-top: 1px solid #41453b;
+  border-top: 1px solid #715052;
 }
 
 .auth-page {
@@ -233,20 +323,6 @@
   gap: 16px;
   padding: 32px 20px 60px;
   text-align: center;
-}
-
-.auth-page button {
-  padding: 8px 14px;
-  border: 1px solid var(--rust);
-  border-radius: 5px;
-  background: var(--rust);
-  color: var(--white);
-  cursor: pointer;
-}
-
-.auth-page button:disabled {
-  opacity: 0.65;
-  cursor: wait;
 }
 
 .auth-page [role='alert'] {
@@ -259,7 +335,7 @@
 
 .logout-action [role='alert'] {
   margin-top: 10px;
-  color: var(--rust-hover);
+  color: var(--accent-strong);
 }
 
 .auth-form,
@@ -288,18 +364,12 @@
   padding: 9px 12px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: var(--white);
-  color: var(--ink);
-}
-
-.auth-form .auth-login-google {
-  border-color: var(--border);
-  background: var(--white);
+  background: var(--surface);
   color: var(--ink);
 }
 
 .auth-switch-link {
-  color: var(--rust-hover);
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -342,7 +412,7 @@
 
   .store-sell-link {
     width: auto;
-    min-height: 38px;
+    min-height: 42px;
     gap: 4px;
     padding-inline: 9px;
   }

@@ -78,7 +78,7 @@
 
 .purchase-steps [aria-current],
 .purchase-current-step {
-  color: var(--rust-hover);
+  color: var(--accent-strong);
   font-weight: 700;
 }
 
@@ -118,7 +118,7 @@
   align-items: center;
   gap: clamp(16px, 2vw, 28px);
   padding: clamp(16px, 1.68vw, 24px);
-  background: var(--white);
+  background: var(--surface);
 }
 
 .purchase-photo {
@@ -150,7 +150,7 @@
   width: min(100%, 232px);
   margin-block: 18px 12px;
   padding: 6px 12px;
-  background: var(--sage);
+  background: var(--tint);
   font-size: 13px;
   font-weight: 700;
 }
@@ -158,7 +158,7 @@
 .purchase-shipping {
   margin: 0;
   padding: 12px clamp(16px, 1.68vw, 24px);
-  background: var(--white);
+  background: var(--surface);
   font-size: 14px;
 }
 
@@ -190,7 +190,7 @@
   display: flex;
   flex-direction: column;
   padding: clamp(20px, 2.25vw, 32px);
-  background: var(--white);
+  background: var(--surface);
 }
 
 .purchase-amounts {
@@ -243,7 +243,7 @@
 }
 
 .purchase-message {
-  color: var(--rust-hover);
+  color: var(--accent-strong);
   font-weight: 700;
 }
 
@@ -265,7 +265,7 @@
 
 .purchase-guide {
   padding: 28px;
-  background: var(--sage);
+  background: var(--tint);
 }
 
 .purchase-guide h2 {
@@ -297,7 +297,7 @@
   place-items: center;
   margin-bottom: 8px;
   border-radius: 50%;
-  background: var(--sage);
+  background: var(--tint);
 }
 
 .purchase-check::before {

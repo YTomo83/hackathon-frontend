@@ -17,7 +17,7 @@
   padding: clamp(14px, 3vw, 24px);
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--white);
+  background: var(--surface);
 }
 
 .chat-heading,
@@ -30,49 +30,19 @@
 }
 
 .chat-heading p,
-.chat-muted,
-.chat-message-meta {
+.chat-muted {
   color: var(--muted);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 
-.chat-heading a {
-  font-size: 14px;
-  text-underline-offset: 4px;
-}
-
-.chat-inbox {
-  padding: 0;
-  list-style: none;
-}
-
-.chat-inbox li + li {
-  border-top: 1px solid var(--border);
-}
-
-.chat-inbox a {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 14px;
-  row-gap: 4px;
-  padding: 14px clamp(14px, 3vw, 24px);
-  border-radius: 7px;
-  overflow-wrap: anywhere;
-  text-decoration: none;
-}
-
-.chat-inbox a:hover {
-  background: var(--stone);
-}
-
-.chat-inbox span {
-  grid-row: 2;
-}
-
-.chat-inbox time {
-  grid-column: 2;
-  grid-row: 1;
+.chat-inbox-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .chat-pagination {
@@ -81,78 +51,141 @@
   gap: 8px;
 }
 
+.chat-thread {
+  padding: 0;
+  border-radius: 10px;
+  background: var(--wash);
+}
+
+.chat-history {
+  min-width: 0;
+  gap: 4px;
+  padding: clamp(8px, 1.5vw, 14px);
+}
+
+.chat-history > .store-button {
+  justify-self: center;
+  border-radius: 999px;
+}
+
 .chat-scroll {
   justify-self: stretch;
+  min-height: clamp(104px, 17vh, 150px);
   max-height: min(52vh, 560px);
   overflow-y: auto;
   overflow-anchor: none;
-  padding: 4px;
+  padding: clamp(8px, 1.7vw, 16px);
+  scrollbar-color: var(--control-border) transparent;
 }
 
 .chat-messages {
   display: grid;
-  gap: 12px;
+  gap: clamp(14px, 2vw, 20px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .chat-message {
+  display: grid;
+  gap: 5px;
   justify-self: start;
-  max-width: 86%;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--stone);
+  max-width: min(90%, 34rem);
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .chat-message--mine {
   justify-self: end;
-  background: var(--sage);
 }
 
 .chat-message-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 8px;
-  margin-bottom: 4px;
+  color: var(--muted);
   font-size: 12px;
 }
 
-.chat-message p {
+.chat-message--mine .chat-message-meta {
+  justify-content: end;
+}
+
+.chat-bubble {
+  justify-self: start;
+  padding: 9px clamp(12px, 2vw, 16px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  border-end-start-radius: 3px;
+  background: var(--surface);
+  box-shadow: 0 2px 0 rgb(57 35 38 / 0.06);
+  font-size: clamp(14px, 1.8vw, 16px);
+  line-height: 1.65;
   white-space: pre-wrap;
 }
 
+.chat-message--mine .chat-bubble {
+  justify-self: end;
+  border-color: var(--accent);
+  border-end-start-radius: 14px;
+  border-end-end-radius: 3px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.chat-thread > .chat-compose {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 9px 9px;
+}
+
 .chat-compose label {
+  color: var(--accent-strong);
+  font-size: 14px;
   font-weight: 700;
 }
 
 .chat-compose textarea {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  min-width: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
   font: inherit;
   resize: vertical;
 }
 
-.chat-compose button {
-  justify-self: end;
+.chat-compose textarea:is(:focus, [aria-invalid='true']) {
+  border-color: var(--accent);
+}
+
+.chat-compose-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-self: stretch;
+  gap: 8px 12px;
+}
+
+.chat-compose-actions #chat-length {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-send-button {
+  min-width: min(100%, 120px);
+  margin-inline-start: auto;
+}
+
+.chat-compose-notice {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .chat-error {
   color: #9f332e;
-}
-
-@media (max-width: 520px) {
-  .chat-inbox a {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .chat-inbox time {
-    grid-column: 1;
-    grid-row: 3;
-  }
 }

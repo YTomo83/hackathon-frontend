@@ -39,7 +39,7 @@ function CategoryFilters({ categoryId, categories, query }: {
 
   function categoryLink(category: Category) {
     return (
-      <Link key={category.id} to={searchItemsPath(query, category.id)}
+      <Link key={category.id} className="store-button" to={searchItemsPath(query, category.id)}
         aria-current={category.id === currentCategoryId ? 'page' : undefined}>
         {category.name}
       </Link>
@@ -48,14 +48,14 @@ function CategoryFilters({ categoryId, categories, query }: {
 
   return (
     <nav className="catalog-filter-links" aria-label="商品カテゴリ">
-      <Link to={searchItemsPath(query)} aria-current={categoryId === null ? 'page' : undefined}>すべて</Link>
+      <Link className="store-button" to={searchItemsPath(query)} aria-current={categoryId === null ? 'page' : undefined}>すべて</Link>
       {previewCategories.map(categoryLink)}
       {categories.length > previewCount && (
         <>
           <div ref={extraCategories} className="catalog-filter-extra" id="more-catalog-categories" hidden={!expanded}>
             {categories.slice(previewCount).map(categoryLink)}
           </div>
-          <button className="catalog-filter-toggle" type="button" aria-expanded={expanded}
+          <button className="store-button catalog-filter-toggle" type="button" aria-expanded={expanded}
             aria-controls="more-catalog-categories" onClick={toggleCategories}>
             {expanded ? '閉じる' : 'もっと見る'} <Icon name="chevron" />
           </button>

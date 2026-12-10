@@ -18,7 +18,6 @@ import './catalog.css'
 function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }) {
   const { state } = useAuth()
   const { pathname, search, hash } = useLocation()
-  const backOrigin = useBackOriginState()
   const submission = useRef<AbortController | null>(null)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
@@ -76,9 +75,6 @@ function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
           </button>
         )}
         <FavoriteButton item={item} />
-        {canAdd && <Link className="store-button detail-question-link" to={generatePath(paths.itemQuestion, { itemId: item.id })} state={backOrigin}>
-          出品者に質問する
-        </Link>}
       </div>
       <p className="detail-purchase-note" id="purchase-note">
         {sold ? 'この商品は売り切れです。' : ownItem ? '自分の出品はカートに追加できません。' : '購入前に商品の状態と発送条件をご確認ください。'}
