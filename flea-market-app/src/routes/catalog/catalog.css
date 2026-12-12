@@ -217,11 +217,11 @@
 .catalog-card-price strong,
 .detail-price strong {
   color: var(--accent);
+  font-family: 'Avenir Next', 'Segoe UI', Arial, sans-serif;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
 .catalog-card-price strong {
-  font-family: 'Avenir Next', 'Segoe UI', Arial, sans-serif;
   font-size: clamp(17px, 1.73vw, 25px);
   font-weight: 700;
   letter-spacing: -0.02em;
