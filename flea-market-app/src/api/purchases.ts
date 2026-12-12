@@ -1,6 +1,5 @@
 import type { ItemSummary } from './catalog'
-import { getApiBaseUrl } from './baseUrl'
-import { fireAuth } from '../firebase'
+import { fetchAuthenticated } from './fetchAuthenticated'
 
 export type Purchase = {
   id: string
@@ -24,23 +23,13 @@ export class PurchaseRequestError extends Error {
 async function requestPurchase(
   path: string, method: 'GET' | 'POST', firebaseUid: string, signal: AbortSignal,
 ): Promise<Purchase> {
-  const baseUrl = getApiBaseUrl()
-  if (baseUrl === undefined) throw new PurchaseRequestError('APIのURLが設定されていません。')
-
-  const account = fireAuth.currentUser
-  const authError = 'ログインを確認できませんでした。もう一度ログインしてください。'
-  if (account?.uid !== firebaseUid) throw new PurchaseRequestError(authError, 401)
-  const token = await account.getIdToken().catch(() => null)
-  signal.throwIfAborted()
-  if (!token || fireAuth.currentUser !== account) throw new PurchaseRequestError(authError, 401)
-
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetchAuthenticated(path, {
     method,
-    headers: { Authorization: `Bearer ${token}` },
+    firebaseUid,
+    createError: (message, status) => new PurchaseRequestError(message, status),
     cache: 'no-store',
     signal,
   })
-  if (fireAuth.currentUser !== account || response.status === 401) throw new PurchaseRequestError(authError, 401)
   if (!response.ok) {
     const body: { error?: { message?: string } } | null = await response.json().catch(() => null)
     throw new PurchaseRequestError(body?.error?.message ?? '購入情報を確認できませんでした。', response.status)

@@ -39,6 +39,11 @@ export function searchItemsPath(query: string, categoryId: number | null = null)
   return itemListPath(categoryId, true, query)
 }
 
+export function authPath(mode: 'login' | 'signup', next?: string | null) {
+  const path = paths[mode]
+  return next ? `${path}?${new URLSearchParams({ next })}` : path
+}
+
 export function returnTo(next: string | null): string {
   if (!next?.startsWith('/') || next.startsWith('//') || next.includes('\\')) return paths.home
 

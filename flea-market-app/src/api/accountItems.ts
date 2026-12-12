@@ -1,6 +1,5 @@
-import { fireAuth } from '../firebase'
-import { getApiBaseUrl } from './baseUrl'
 import type { Category, ItemPage } from './catalog'
+import { fetchAuthenticated } from './fetchAuthenticated'
 
 export type ItemCollection = 'history' | 'purchases' | 'listings'
 
@@ -9,23 +8,13 @@ export class AccountItemsError extends Error {}
 async function requestAccountItems(
   path: string, method: 'GET' | 'POST', firebaseUid: string, signal?: AbortSignal,
 ) {
-  const baseUrl = getApiBaseUrl()
-  if (baseUrl === undefined) throw new AccountItemsError('APIのURLが設定されていません。')
-
-  const account = fireAuth.currentUser
-  const authError = 'ログインを確認できませんでした。もう一度ログインしてください。'
-  if (account?.uid !== firebaseUid) throw new AccountItemsError(authError)
-  const token = await account.getIdToken().catch(() => null)
-  signal?.throwIfAborted()
-  if (!token || fireAuth.currentUser !== account) throw new AccountItemsError(authError)
-
-  const response = await fetch(`${baseUrl}/users/me${path}`, {
+  const response = await fetchAuthenticated(`/users/me${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}` },
+    firebaseUid,
+    createError: (message) => new AccountItemsError(message),
     cache: 'no-store',
     signal,
   })
-  if (fireAuth.currentUser !== account || response.status === 401) throw new AccountItemsError(authError)
   if (!response.ok) {
     const body: { error?: { message?: string } } | null = await response.json().catch(() => null)
     const fallback = method === 'GET' ? '商品一覧を取得できませんでした。' : '閲覧履歴を保存できませんでした。'

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { generatePath, Link, useNavigate, useParams } from 'react-router'
 import { CartRequestError, getCart } from '../../api/cart'
 import { CatalogRequestError, getItem, type ItemDetail } from '../../api/catalog'
@@ -9,6 +9,7 @@ import { ItemPhoto } from '../catalog/ItemPhoto'
 import { itemCondition, itemName, prefectureName, shippingMethod, yen } from '../catalog/itemDisplay'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
 import { paths } from '../paths'
+import { useSubmission } from '../useSubmission'
 import { PurchaseBreadcrumbs, PurchaseError, PurchaseLoading } from './PurchaseLayout'
 import './purchase.css'
 
@@ -16,45 +17,36 @@ const title = '購入内容の確認'
 
 function Confirmation({ item, buyerId, firebaseUid }: { item: ItemDetail; buyerId: string; firebaseUid: string }) {
   const navigate = useNavigate()
-  const submission = useRef<AbortController | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const { pending: submitting, submit } = useSubmission()
   const [failure, setFailure] = useState<{ message: string; terminal: boolean } | null>(null)
   const { brand, name } = itemName(item.title)
   const itemPath = generatePath(paths.item, { itemId: item.id })
   const shippingIncluded = item.shipping_fee_payer === 'seller'
 
-  useEffect(() => () => submission.current?.abort(), [])
-
-  async function confirm() {
-    if (submission.current || failure?.terminal) return
-    const controller = new AbortController()
-    const { signal } = controller
-    submission.current = controller
-    setSubmitting(true)
-    setFailure(null)
-
-    try {
-      const purchase = await confirmPurchase(item.id, firebaseUid, signal)
-      if (!signal.aborted) {
+  function confirm() {
+    if (failure?.terminal) return
+    return submit({
+      request: (signal) => {
+        setFailure(null)
+        return confirmPurchase(item.id, firebaseUid, signal)
+      },
+      onSuccess: (purchase) => {
         void navigate(generatePath(paths.purchaseComplete, { purchaseId: purchase.id }), {
           replace: true,
           state: { purchase, buyerId },
         })
-      }
-    } catch (error) {
-      if (signal.aborted) return
-      if (error instanceof PurchaseRequestError) {
-        setFailure({
-          message: error.message,
-          terminal: error.status !== undefined && error.status >= 400 && error.status < 500,
-        })
-      } else {
-        setFailure({ message: '購入結果を確認できませんでした。もう一度お試しください。', terminal: false })
-      }
-    } finally {
-      submission.current = null
-      if (!signal.aborted) setSubmitting(false)
-    }
+      },
+      onError: (error) => {
+        if (error instanceof PurchaseRequestError) {
+          setFailure({
+            message: error.message,
+            terminal: error.status !== undefined && error.status >= 400 && error.status < 500,
+          })
+        } else {
+          setFailure({ message: '購入結果を確認できませんでした。もう一度お試しください。', terminal: false })
+        }
+      },
+    })
   }
 
   return (

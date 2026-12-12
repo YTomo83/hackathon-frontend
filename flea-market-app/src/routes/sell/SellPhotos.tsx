@@ -1,10 +1,12 @@
+import { Icon } from '../../components/Storefront/Icon'
 import { ItemPhoto } from '../catalog/ItemPhoto'
+import { maxSellPhotoMiB, maxSellPhotos, sellPhotoTypes, type SellPhoto } from './useSellPhotos'
 
-export type SellPhoto = { file: File; url: string }
+type PhotoEdits = { move: (index: number, direction: -1 | 1) => void; remove: (index: number) => void }
 
 export function SellPhotos({ photos, edit }: {
   photos: SellPhoto[]
-  edit?: { move: (index: number, direction: -1 | 1) => void; remove: (index: number) => void }
+  edit?: PhotoEdits
 }) {
   if (!photos.length) return <p className="sell-hint">写真なし</p>
 
@@ -27,5 +29,34 @@ export function SellPhotos({ photos, edit }: {
         </li>
       ))}
     </ol>
+  )
+}
+
+export function SellPhotoPicker({ photos, error, onSelect, edit }: {
+  photos: SellPhoto[]
+  error: string
+  onSelect: (files: File[]) => void
+  edit: PhotoEdits
+}) {
+  return (
+    <section className="sell-section" aria-labelledby="sell-photos-heading">
+      <h2 id="sell-photos-heading">商品写真</h2>
+      <p className="sell-hint" id="sell-photos-hint">
+        任意。JPEG・PNG・WebPを最大{maxSellPhotos}枚、1枚{maxSellPhotoMiB} MiBまで。
+      </p>
+      <div className="sell-photo-picker">
+        <input id="sell-photos" type="file" accept={sellPhotoTypes.join(',')} multiple
+          aria-invalid={!!error}
+          aria-describedby={error ? 'sell-photos-hint sell-photos-error' : 'sell-photos-hint'}
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? [])
+            event.currentTarget.value = ''
+            onSelect(files)
+          }} />
+        <label className="store-button" htmlFor="sell-photos"><Icon name="plus" /> 写真を追加</label>
+      </div>
+      {error && <p className="sell-error" id="sell-photos-error" role="alert">{error}</p>}
+      <SellPhotos photos={photos} edit={edit} />
+    </section>
   )
 }

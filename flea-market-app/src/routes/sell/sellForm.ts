@@ -1,4 +1,5 @@
-import type { Category, CreateItemRequest, ItemDetail } from '../../api/catalog'
+import type { Category, ItemDetail } from '../../api/catalog'
+import type { CreateItemRequest, ItemPublishError } from '../../api/itemPublishing'
 import { itemCondition, prefectures, shippingMethod } from '../catalog/itemDisplay'
 
 export const fieldLabels = {
@@ -14,6 +15,7 @@ export const fieldLabels = {
 }
 
 export type SellField = keyof typeof fieldLabels
+export type SellSelectField = Exclude<SellField, 'title' | 'description' | 'price'>
 export type SellDraft = Record<SellField, string>
 export type SellErrors = Partial<Record<SellField, string>>
 export type SelectOptions = ReadonlyArray<readonly [value: string, label: string]>
@@ -47,7 +49,7 @@ export const selectOptions = {
   shipping_method: Object.entries(shippingMethod),
   ship_from_prefecture_code: prefectures.map((name, index) => [String(index + 1), name] as const),
   shipping_days_max: Object.entries(shippingDays),
-} satisfies Record<Exclude<SellField, 'title' | 'description' | 'price' | 'category_id'>, SelectOptions>
+} satisfies Record<Exclude<SellSelectField, 'category_id'>, SelectOptions>
 
 export const maxTitleLength = 120
 export const maxDescriptionLength = 4000
@@ -88,6 +90,24 @@ export function validateDraft(draft: SellDraft, categories: Category[]): SellErr
   }
 
   return errors
+}
+
+export function getPublishInputErrors(error: ItemPublishError) {
+  if (error.code !== 'VALIDATION_ERROR' && error.code !== 'PAYLOAD_TOO_LARGE') return null
+
+  const fields: SellErrors = {}
+  const audioMessage = error.fields.find((issue) => issue?.field === 'audio' && typeof issue.message === 'string')?.message
+  const imageMessage = error.code === 'PAYLOAD_TOO_LARGE' && !audioMessage
+    ? error.message : error.fields.find((issue) => issue?.field === 'images' && typeof issue.message === 'string')?.message
+
+  for (const issue of error.fields) {
+    if (typeof issue?.field === 'string' && typeof issue.message === 'string' && Object.hasOwn(fieldLabels, issue.field)) {
+      fields[issue.field as SellField] = issue.message
+    }
+  }
+
+  return audioMessage || imageMessage || Object.keys(fields).length > 0
+    ? { fields, audioMessage, imageMessage } : null
 }
 
 export function toCreateItemRequest(draft: SellDraft, price: number): CreateItemRequest {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { generatePath, Link, useSearchParams } from 'react-router'
 import { FollowRequestError, getFollowingItems, getFollowingUsers, type FollowedUser } from '../../api/follows'
 import { useAuth } from '../../auth/authContext'
@@ -8,6 +8,7 @@ import { StoreEntry } from '../../components/Storefront/StoreEntry'
 import { useBackOriginState } from '../backNavigation'
 import { ItemCards } from '../catalog/ItemCards'
 import { itemListPath, paths } from '../paths'
+import { usePaginatedItems } from '../usePaginatedItems'
 import '../catalog/catalog.css'
 import './mypage.css'
 
@@ -22,33 +23,12 @@ type ResultsProps<T> = {
 }
 
 function FollowingResults<T>({ firebaseUid, load, renderItems, empty }: ResultsProps<T>) {
-  const [items, setItems] = useState<T[]>([])
-  const [nextCursor, setNextCursor] = useState<string | null>(null)
-  const [request, setRequest] = useState<{ cursor: string | null }>({ cursor: null })
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    void load(firebaseUid, request.cursor, signal).then((page) => {
-      if (signal.aborted) return
-      setItems((previous) => request.cursor === null ? page.items : [...previous, ...page.items])
-      setNextCursor(page.next_cursor)
-      setLoading(false)
-    }, (cause: unknown) => {
-      if (signal.aborted) return
-      setError(cause instanceof FollowRequestError ? cause.message : '一覧を取得できませんでした。')
-      setLoading(false)
-    })
-    return () => controller.abort()
-  }, [load, firebaseUid, request])
-
-  function loadPage(cursor: string | null) {
-    setError('')
-    setLoading(true)
-    setRequest({ cursor })
-  }
+  const loadPage = useCallback((cursor: string | null, signal: AbortSignal) => (
+    load(firebaseUid, cursor, signal)
+  ), [firebaseUid, load])
+  const { items, hasMore, loading, failure, loadMore, retry } = usePaginatedItems(loadPage)
+  const error = failure?.cause instanceof FollowRequestError ? failure.cause.message
+    : failure ? '一覧を取得できませんでした。' : ''
 
   return (
     <div className="mypage-items" aria-busy={loading}>
@@ -63,11 +43,11 @@ function FollowingResults<T>({ firebaseUid, load, renderItems, empty }: ResultsP
       {error && (
         <div className="catalog-panel catalog-feedback">
           <p role="alert">{error}</p>
-          <button className="store-button" type="button" onClick={() => loadPage(request.cursor)}>再試行</button>
+          <button className="store-button" type="button" onClick={retry}>再試行</button>
         </div>
       )}
-      {nextCursor !== null && !error && (
-        <button className="store-button catalog-more" type="button" disabled={loading} onClick={() => loadPage(nextCursor)}>
+      {hasMore && !error && (
+        <button className="store-button catalog-more" type="button" disabled={loading} onClick={loadMore}>
           {loading ? '読み込み中…' : 'もっと見る'}
         </button>
       )}

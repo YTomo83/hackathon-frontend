@@ -1,5 +1,4 @@
-import { fireAuth } from '../firebase'
-import { getApiBaseUrl } from './baseUrl'
+import { fetchAuthenticated } from './fetchAuthenticated'
 
 export type ChatItem = {
   item_id: string
@@ -48,27 +47,15 @@ export class ChatRequestError extends Error {
 async function requestChat<T>(
   path: string, firebaseUid: string, signal: AbortSignal, draft?: MessageDraft,
 ): Promise<T> {
-  const baseUrl = getApiBaseUrl()
-  if (baseUrl === undefined) throw new ChatRequestError('APIのURLが設定されていません。')
-  const account = fireAuth.currentUser
-  const authError = 'ログインを確認できませんでした。もう一度ログインしてください。'
-  if (account?.uid !== firebaseUid) throw new ChatRequestError(authError, 'UNAUTHENTICATED')
-  const token = await account.getIdToken().catch(() => null)
-  signal.throwIfAborted()
-  if (!token || fireAuth.currentUser !== account) throw new ChatRequestError(authError, 'UNAUTHENTICATED')
-
-  const headers = new Headers({ Authorization: `Bearer ${token}` })
-  if (draft) headers.set('Content-Type', 'application/json')
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetchAuthenticated(path, {
     method: draft ? 'POST' : 'GET',
-    headers,
+    firebaseUid,
+    createError: (message, status) => new ChatRequestError(message, status === 401 ? 'UNAUTHENTICATED' : undefined),
+    headers: draft ? { 'Content-Type': 'application/json' } : undefined,
     body: draft ? JSON.stringify(draft) : undefined,
     cache: 'no-store',
     signal,
   })
-  if (fireAuth.currentUser !== account || response.status === 401) {
-    throw new ChatRequestError(authError, 'UNAUTHENTICATED')
-  }
   if (!response.ok) {
     const payload: { error?: { code?: string; message?: string } } | null = await response.json().catch(() => null)
     const fallback = draft ? 'メッセージを送信できませんでした。' : 'メッセージを読み込めませんでした。'

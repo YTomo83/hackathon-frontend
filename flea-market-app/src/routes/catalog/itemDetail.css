@@ -1,0 +1,254 @@
+.detail-fallback {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+
+.detail-photo figcaption a {
+  text-decoration: none;
+}
+
+.detail-photo figcaption a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 57.3fr) minmax(0, 37.7fr);
+  gap: 5%;
+  align-items: start;
+}
+
+.detail-photo figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 10px;
+  padding-top: 8px;
+  color: var(--muted);
+  font-size: clamp(10px, 0.88vw, 13px);
+  overflow-wrap: anywhere;
+}
+
+.detail-photo-frame img {
+  object-fit: contain;
+}
+
+.detail-thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+}
+
+.detail-thumbnails button {
+  display: block;
+  width: clamp(65px, 10vw, 96px);
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.detail-thumbnails button:is(:hover, [aria-pressed='true']) {
+  border-color: var(--accent);
+}
+
+.detail-thumbnail {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 3px;
+  object-fit: cover;
+}
+
+.detail-summary {
+  overflow-wrap: anywhere;
+}
+
+.detail-summary h1 {
+  color: var(--accent-strong);
+  font-size: clamp(27px, 2.85vw, 43px);
+  letter-spacing: -0.038em;
+  line-height: 1.15;
+}
+
+.detail-category {
+  margin-top: 6px;
+  font-size: clamp(12px, 1vw, 15px);
+}
+
+.detail-condition {
+  display: inline-block;
+  min-width: min(40%, 190px);
+  margin-top: clamp(8px, 1.15vw, 17px);
+  padding: 4px 9px;
+  border-radius: 4px;
+  background: var(--tint);
+  font-size: clamp(11px, 0.9vw, 13px);
+  font-weight: 700;
+}
+
+.detail-price {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: center;
+  gap: 5px 12px;
+  margin-top: clamp(12px, 1.6vw, 24px);
+}
+
+.detail-price strong {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3.4vw, 50px);
+  line-height: 1.13;
+}
+
+.detail-price span,
+.detail-price-caption,
+.detail-shipping p,
+.detail-purchase-note,
+.detail-aside-card p,
+.detail-aside-card ol {
+  color: var(--muted);
+  font-size: clamp(11px, 0.92vw, 14px);
+}
+
+.detail-price-caption {
+  margin-top: 4px;
+}
+
+.detail-shipping {
+  margin-top: clamp(12px, 1.4vw, 21px);
+  padding-top: clamp(11px, 1.25vw, 19px);
+  border-top: 1px solid var(--border);
+  font-size: clamp(12px, 1.05vw, 16px);
+}
+
+.detail-shipping p {
+  margin-top: 4px;
+}
+
+.detail-actions {
+  display: grid;
+  gap: 7px;
+  margin-top: clamp(14px, 1.8vw, 27px);
+}
+
+.detail-actions .store-button {
+  padding-inline: clamp(4px, 0.75vw, 12px);
+}
+
+.detail-favorite {
+  gap: 5px;
+}
+
+.detail-purchase-note {
+  margin-top: clamp(10px, 1.1vw, 16px);
+}
+
+.detail-cart-error {
+  margin-top: 8px;
+  color: var(--accent-strong);
+  font-size: clamp(11px, 0.92vw, 14px);
+}
+
+.detail-body {
+  margin-top: clamp(30px, 6vw, 86px);
+  padding-top: clamp(15px, 2.1vw, 31px);
+  border-top: 1px solid var(--border);
+}
+
+.detail-information h2,
+.detail-aside-card h2 {
+  margin-bottom: clamp(8px, 1.1vw, 16px);
+  font-size: clamp(16px, 1.57vw, 23px);
+  line-height: 1.35;
+}
+
+.detail-description {
+  color: var(--ink);
+  font-size: clamp(13px, 1.08vw, 16px);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.detail-information section + section {
+  margin-top: clamp(24px, 3.4vw, 48px);
+}
+
+.detail-specs {
+  margin: 0;
+  font-size: clamp(11px, 1.02vw, 15px);
+}
+
+.detail-specs > div {
+  display: grid;
+  grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+  gap: 6px 12px;
+  padding: clamp(6px, 0.72vw, 11px) clamp(7px, 0.95vw, 14px);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.detail-specs > div:nth-child(odd) {
+  background: var(--wash);
+}
+
+.detail-specs dt {
+  color: var(--muted);
+}
+
+.detail-specs dd {
+  margin: 0;
+}
+
+.detail-sidebar {
+  display: grid;
+  gap: clamp(10px, 1.3vw, 19px);
+}
+
+.detail-aside-card {
+  padding: clamp(12px, 1.6vw, 24px);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.detail-aside-card h2 {
+  font-size: clamp(13px, 1.28vw, 19px);
+}
+
+.detail-aside-card .detail-seller {
+  display: inline-block;
+  margin-bottom: 7px;
+  color: var(--ink);
+  font-size: clamp(15px, 1.45vw, 22px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  text-underline-offset: 3px;
+}
+
+.detail-aside-card .store-button {
+  width: 100%;
+  margin-top: clamp(11px, 1.4vw, 20px);
+}
+
+.detail-related {
+  margin-top: clamp(32px, 6vw, 86px);
+}
+
+.detail-related > p {
+  margin-block: 5px clamp(12px, 1.45vw, 21px);
+}
+
+@media (max-width: 730px) {
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+}

@@ -1,6 +1,5 @@
-import { fireAuth } from '../firebase'
-import { getApiBaseUrl } from './baseUrl'
 import type { ItemSummary } from './catalog'
+import { fetchAuthenticated } from './fetchAuthenticated'
 
 type CartEntry = {
   item: ItemSummary
@@ -16,23 +15,13 @@ const errorMessages = {
 }
 
 async function requestCart(path: string, method: keyof typeof errorMessages, firebaseUid: string, signal: AbortSignal) {
-  const baseUrl = getApiBaseUrl()
-  if (baseUrl === undefined) throw new CartRequestError('APIのURLが設定されていません。')
-
-  const account = fireAuth.currentUser
-  const authError = 'ログインを確認できませんでした。もう一度ログインしてください。'
-  if (account?.uid !== firebaseUid) throw new CartRequestError(authError)
-  const token = await account.getIdToken().catch(() => null)
-  signal.throwIfAborted()
-  if (!token || fireAuth.currentUser !== account) throw new CartRequestError(authError)
-
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetchAuthenticated(path, {
     method,
-    headers: { Authorization: `Bearer ${token}` },
+    firebaseUid,
+    createError: (message) => new CartRequestError(message),
     cache: 'no-store',
     signal,
   })
-  if (fireAuth.currentUser !== account || response.status === 401) throw new CartRequestError(authError)
   if (!response.ok) {
     const body: { error?: { message?: string } } | null = await response.json().catch(() => null)
     throw new CartRequestError(body?.error?.message ?? errorMessages[method])

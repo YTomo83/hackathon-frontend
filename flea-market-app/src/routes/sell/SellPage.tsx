@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { generatePath, Link, useNavigate } from 'react-router'
-import { getCategories, ItemPublishError, publishItem } from '../../api/catalog'
-import { ListingDescriptionError, requestListingDescription } from '../../api/listingDescription'
+import { getCategories } from '../../api/catalog'
+import { ItemPublishError, publishItem } from '../../api/itemPublishing'
 import { AudioFilePicker, AudioPlayer } from '../../components/ItemAudio/ItemAudio'
 import { useAudioAttachment } from '../../components/ItemAudio/useAudioAttachment'
 import { Icon } from '../../components/Storefront/Icon'
@@ -11,22 +11,15 @@ import { itemName, yen } from '../catalog/itemDisplay'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
 import { paths } from '../paths'
 import {
-  emptyDraft, fieldLabels, maxDescriptionLength, maxPrice, maxTitleLength, readPrice, selectOptions,
+  emptyDraft, fieldLabels, getPublishInputErrors, maxDescriptionLength, maxPrice, maxTitleLength, readPrice, selectOptions,
   toCreateItemRequest, validateDraft,
   type SelectOptions, type SellDraft, type SellErrors, type SellField,
 } from './sellForm'
-import { SellPhotos, type SellPhoto } from './SellPhotos'
+import { SellPhotoPicker } from './SellPhotos'
+import { SellReview } from './SellReview'
+import { useListingDescription } from './useListingDescription'
+import { useSellPhotos } from './useSellPhotos'
 import './sell.css'
-
-const maxSellPhotos = 3
-const maxSellPhotoMiB = 5
-const maxSellPhotoBytes = maxSellPhotoMiB * 1024 * 1024
-const sellPhotoTypes = ['image/jpeg', 'image/png', 'image/webp']
-
-type DescriptionGeneration =
-  | { status: 'idle' | 'loading' | 'applied' }
-  | { status: 'suggested'; description: string }
-  | { status: 'error'; message: string }
 
 function SellFieldLayout({ name, error, hint, children }: {
   name: SellField
@@ -48,48 +41,26 @@ function SellFieldLayout({ name, error, hint, children }: {
   )
 }
 
-function ReviewSection({ title, rows }: { title: string; rows: [SellField, string][] }) {
-  return (
-    <section className="sell-section">
-      <h2>{title}</h2>
-      <dl className="sell-review-rows">
-        {rows.map(([name, value]) => (
-          <div key={name}>
-            <dt>{fieldLabels[name]}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  )
-}
-
 export function SellPage() {
   const [draft, setDraft] = useState<SellDraft>(emptyDraft)
-  const [photos, setPhotos] = useState<SellPhoto[]>([])
-  const [photoError, setPhotoError] = useState('')
   const audio = useAudioAttachment()
   const [errors, setErrors] = useState<SellErrors>({})
   const [reviewing, setReviewing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
-  const [descriptionGeneration, setDescriptionGeneration] = useState<DescriptionGeneration>({ status: 'idle' })
+  const generation = useListingDescription((description) => {
+    setDraft((previous) => ({ ...previous, description }))
+    setErrors((previous) => ({ ...previous, description: undefined }))
+  })
+  const descriptionGeneration = generation.state
+  const photoSelection = useSellPhotos(generation.cancel)
+  const { photos } = photoSelection
   const heading = useRef<HTMLHeadingElement>(null)
   const submission = useRef<AbortController | null>(null)
-  const descriptionRequest = useRef<{ controller: AbortController; preserveDescription: boolean } | null>(null)
-  const photoUrls = useRef(new Set<string>())
   const navigate = useNavigate()
   const { state: categoryRequest, retry } = useCatalogRequest(getCategories)
 
-  useEffect(() => {
-    const urls = photoUrls.current
-    return () => {
-      submission.current?.abort()
-      descriptionRequest.current?.controller.abort()
-      for (const url of urls) URL.revokeObjectURL(url)
-      urls.clear()
-    }
-  }, [])
+  useEffect(() => () => submission.current?.abort(), [])
 
   const categories = categoryRequest.status === 'ready' ? categoryRequest.data : []
   const generationTitle = draft.title.trim()
@@ -112,13 +83,12 @@ export function SellPage() {
 
   function changeTitle(event: ChangeEvent<HTMLInputElement>) {
     const { value } = event.currentTarget
-    if (value.trim() !== generationTitle) cancelDescriptionGeneration()
+    if (value.trim() !== generationTitle) generation.cancel()
     updateDraftField('title', value)
   }
 
   function changeDescription(event: ChangeEvent<HTMLTextAreaElement>) {
-    if (descriptionRequest.current) descriptionRequest.current.preserveDescription = true
-    if (descriptionGeneration.status === 'applied') setDescriptionGeneration({ status: 'idle' })
+    generation.markEdited()
     updateDraftField('description', event.currentTarget.value)
   }
 
@@ -159,7 +129,7 @@ export function SellPage() {
   }
 
   function changeStep(next: boolean) {
-    if (next && descriptionRequest.current) cancelDescriptionGeneration()
+    if (next) generation.cancelPending()
     setSubmitError('')
     setReviewing(next)
     window.requestAnimationFrame(() => {
@@ -193,88 +163,9 @@ export function SellPage() {
     changeStep(true)
   }
 
-  function selectPhotos(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.currentTarget.files ?? [])
-    event.currentTarget.value = ''
-    if (files.length === 0) return
-    if (photos.length + files.length > maxSellPhotos) {
-      setPhotoError('商品写真は最大3枚までです。')
-      return
-    }
-    if (files.some((file) => file.type ? !sellPhotoTypes.includes(file.type) : !/\.(jpe?g|png|webp)$/i.test(file.name))) {
-      setPhotoError('JPEG・PNG・WebPの写真を選んでください。')
-      return
-    }
-    if (files.some((file) => file.size > maxSellPhotoBytes || file.size === 0)) {
-      setPhotoError(`写真は1枚あたり${maxSellPhotoMiB} MiBまでです。空のファイルは登録できません。`)
-      return
-    }
-
-    const selected = files.map((file) => {
-      const url = URL.createObjectURL(file)
-      photoUrls.current.add(url)
-      return { file, url }
-    })
-    setPhotos((previous) => [...previous, ...selected])
-    setPhotoError('')
-  }
-
-  function movePhoto(index: number, direction: -1 | 1) {
-    const next = [...photos]
-    const [photo] = next.splice(index, 1)
-    next.splice(index + direction, 0, photo)
-    if (next[0] !== photos[0]) cancelDescriptionGeneration()
-    setPhotos(next)
-  }
-
-  function removePhoto(index: number) {
-    if (index === 0) cancelDescriptionGeneration()
-    const { url } = photos[index]
-    URL.revokeObjectURL(url)
-    photoUrls.current.delete(url)
-    setPhotos(photos.filter((_, position) => position !== index))
-    setPhotoError('')
-  }
-
-  function cancelDescriptionGeneration() {
-    descriptionRequest.current?.controller.abort()
-    descriptionRequest.current = null
-    setDescriptionGeneration({ status: 'idle' })
-  }
-
-  function applyDescription(description: string) {
-    setDraft((previous) => ({ ...previous, description }))
-    setErrors((previous) => ({ ...previous, description: undefined }))
-    setDescriptionGeneration({ status: 'applied' })
-  }
-
-  async function generateDescription() {
-    if (descriptionRequest.current || !canGenerateDescription || !generationPhoto) return
-
-    const controller = new AbortController()
-    const request = { controller, preserveDescription: draft.description !== '' }
-    descriptionRequest.current = request
-    setDescriptionGeneration({ status: 'loading' })
-
-    try {
-      const description = await requestListingDescription(generationTitle, generationPhoto, controller.signal)
-      if (controller.signal.aborted) return
-
-      if (request.preserveDescription) {
-        setDescriptionGeneration({ status: 'suggested', description })
-      } else {
-        applyDescription(description)
-      }
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        setDescriptionGeneration({
-          status: 'error',
-          message: error instanceof ListingDescriptionError
-            ? error.message : '説明文を生成できませんでした。もう一度お試しください。',
-        })
-      }
-    } finally {
-      if (descriptionRequest.current === request) descriptionRequest.current = null
+  function generateDescription() {
+    if (canGenerateDescription && generationPhoto) {
+      void generation.generate(generationTitle, generationPhoto, draft.description !== '')
     }
   }
 
@@ -309,37 +200,29 @@ export function SellPage() {
     } catch (error) {
       if (controller.signal.aborted) return
 
-      if (error instanceof ItemPublishError) {
-        if (error.code === 'VALIDATION_ERROR' || error.code === 'PAYLOAD_TOO_LARGE') {
-          const nextErrors: SellErrors = {}
-          const audioMessage = error.fields.find((issue) => issue?.field === 'audio' && typeof issue.message === 'string')?.message
-          const imageMessage = error.code === 'PAYLOAD_TOO_LARGE' && !audioMessage
-            ? error.message : error.fields.find((issue) => issue?.field === 'images' && typeof issue.message === 'string')?.message
-          for (const issue of error.fields) {
-            if (typeof issue?.field === 'string' && typeof issue.message === 'string'
-              && Object.hasOwn(fieldLabels, issue.field)) {
-              nextErrors[issue.field as SellField] = issue.message
-            }
-          }
-          if (audioMessage || imageMessage || Object.keys(nextErrors).length > 0) {
-            if (nextErrors.category_id) retry()
-            setErrors(nextErrors)
-            setPhotoError(imageMessage ?? '')
-            audio.setError(audioMessage ?? '')
-            setReviewing(false)
-            if (audioMessage || imageMessage) {
-              window.requestAnimationFrame(() => document.getElementById(audioMessage ? 'sell-audio' : 'sell-photos')?.focus())
-            } else {
-              focusFirstError(nextErrors)
-            }
-            return
-          }
-        }
+      if (!(error instanceof ItemPublishError)) {
+        setSubmitError('出品結果を確認できませんでした。商品一覧でご確認ください。')
+        return
+      }
+
+      const inputErrors = getPublishInputErrors(error)
+      if (!inputErrors) {
         setSubmitError(error.code === 'UNAUTHENTICATED'
           ? 'ログインを確認できませんでした。もう一度ログインしてください。'
           : error.message)
+        return
+      }
+
+      const { fields, audioMessage, imageMessage } = inputErrors
+      if (fields.category_id) retry()
+      setErrors(fields)
+      photoSelection.setError(imageMessage ?? '')
+      audio.setError(audioMessage ?? '')
+      setReviewing(false)
+      if (audioMessage || imageMessage) {
+        window.requestAnimationFrame(() => document.getElementById(audioMessage ? 'sell-audio' : 'sell-photos')?.focus())
       } else {
-        setSubmitError('出品結果を確認できませんでした。商品一覧でご確認ください。')
+        focusFirstError(fields)
       }
     } finally {
       submission.current = null
@@ -388,54 +271,12 @@ export function SellPage() {
 
       <div className="sell-layout">
         {reviewing ? (
-          <div className="sell-review">
-            <section className="sell-section" aria-labelledby="sell-review-photos-heading">
-              <h2 id="sell-review-photos-heading">商品写真</h2>
-              <SellPhotos photos={photos} />
-            </section>
-            {audioPreview && (
-              <section className="sell-section" aria-labelledby="sell-review-audio-heading">
-                <h2 id="sell-review-audio-heading">演奏音源</h2>
-                {audioPreview}
-              </section>
-            )}
-            <ReviewSection title="商品の情報" rows={[
-              ['title', draft.title.trim()], ['category_id', categoryName],
-              ['item_condition', condition], ['description', draft.description.trim()],
-            ]} />
-            <ReviewSection title="配送について" rows={[
-              ['shipping_fee_payer', fee], ['shipping_method', selectedLabel('shipping_method')],
-              ['ship_from_prefecture_code', selectedLabel('ship_from_prefecture_code')],
-              ['shipping_days_max', selectedLabel('shipping_days_max')],
-            ]} />
-            <ReviewSection title="販売価格" rows={[[ 'price', priceLabel ]]} />
-            {submitError && <p className="sell-error sell-submit-error" role="alert">{submitError}</p>}
-            <div className="sell-actions">
-              <button type="button" className="store-button" disabled={submitting}
-                onClick={() => changeStep(false)}><Icon name="back" />入力に戻る</button>
-              <button type="button" className="store-button store-button--accent" disabled={submitting}
-                onClick={confirmListing}>
-                {submitting ? '出品中…' : '出品する'}
-              </button>
-            </div>
-          </div>
+          <SellReview draft={draft} photos={photos} audioPreview={audioPreview} selectedLabel={selectedLabel}
+            priceLabel={priceLabel} submitting={submitting} submitError={submitError}
+            onBack={() => changeStep(false)} onConfirm={confirmListing} />
         ) : (
           <form className="sell-form" onSubmit={reviewDraft} noValidate>
-            <section className="sell-section" aria-labelledby="sell-photos-heading">
-              <h2 id="sell-photos-heading">商品写真</h2>
-              <p className="sell-hint" id="sell-photos-hint">
-                任意。JPEG・PNG・WebPを最大{maxSellPhotos}枚、1枚{maxSellPhotoMiB} MiBまで。
-              </p>
-              <div className="sell-photo-picker">
-                <input id="sell-photos" type="file" accept={sellPhotoTypes.join(',')} multiple
-                  aria-invalid={!!photoError}
-                  aria-describedby={photoError ? 'sell-photos-hint sell-photos-error' : 'sell-photos-hint'}
-                  onChange={selectPhotos} />
-                <label className="store-button" htmlFor="sell-photos"><Icon name="plus" /> 写真を追加</label>
-              </div>
-              {photoError && <p className="sell-error" id="sell-photos-error" role="alert">{photoError}</p>}
-              <SellPhotos photos={photos} edit={{ move: movePhoto, remove: removePhoto }} />
-            </section>
+            <SellPhotoPicker photos={photos} error={photoSelection.error} onSelect={photoSelection.select} edit={photoSelection} />
             <section className="sell-section" aria-labelledby="sell-audio-heading">
               <h2 id="sell-audio-heading">演奏音源（任意）</h2>
               <AudioFilePicker id="sell-audio" error={audio.error} onSelect={audio.select} />
@@ -473,7 +314,7 @@ export function SellPage() {
                       <p className="sell-hint" role="status">AIの説明文案</p>
                       <p className="sell-description-text">{descriptionGeneration.description}</p>
                       <button className="store-button" type="button" onClick={() => {
-                        applyDescription(descriptionGeneration.description)
+                        generation.apply(descriptionGeneration.description)
                         document.getElementById('sell-description')?.focus()
                       }}>この案を使う</button>
                     </div>
