@@ -102,7 +102,6 @@
 }
 
 .detail-price strong {
-  font-family: var(--font-serif);
   font-size: clamp(28px, 3.4vw, 50px);
   line-height: 1.13;
 }
