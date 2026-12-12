@@ -1,29 +1,18 @@
-import { fireAuth } from '../firebase'
-import { getApiBaseUrl } from './baseUrl'
-import { ItemPublishError, type ItemPublishFailure } from './catalog'
+import { fetchAuthenticated } from './fetchAuthenticated'
+import { ItemPublishError, type ItemPublishFailure } from './itemPublishing'
 
 export async function updateItemAudio(
   itemId: string, firebaseUid: string, audio: File | null, signal: AbortSignal,
 ): Promise<string | null> {
-  const baseUrl = getApiBaseUrl()
-  if (baseUrl === undefined) throw new ItemPublishError('APIのURLが設定されていません。')
-
-  const account = fireAuth.currentUser
-  const authError = 'ログインを確認できませんでした。もう一度ログインしてください。'
-  if (account?.uid !== firebaseUid) throw new ItemPublishError(authError)
-  const token = await account.getIdToken().catch(() => null)
-  signal.throwIfAborted()
-  if (!token || fireAuth.currentUser !== account) throw new ItemPublishError(authError)
-
   const body = new FormData()
   if (audio) body.append('audio', audio)
-  const response = await fetch(`${baseUrl}/items/${encodeURIComponent(itemId)}/audio`, {
+  const response = await fetchAuthenticated(`/items/${encodeURIComponent(itemId)}/audio`, {
     method: audio ? 'PUT' : 'DELETE',
-    headers: { Authorization: `Bearer ${token}` },
+    firebaseUid,
+    createError: (message) => new ItemPublishError(message),
     body: audio ? body : undefined,
     signal,
   })
-  if (fireAuth.currentUser !== account || response.status === 401) throw new ItemPublishError(authError)
   if (!response.ok) {
     const payload: { error?: ItemPublishFailure } | null = await response.json().catch(() => null)
     const failure = payload?.error

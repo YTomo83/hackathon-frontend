@@ -2,50 +2,43 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { generatePath, Link, useLocation, useParams } from 'react-router'
 import { recordItemView } from '../../api/accountItems'
 import { addCartItem, CartRequestError } from '../../api/cart'
-import { CatalogRequestError, getCoViewedItems, getItem, getItems, type ItemDetail } from '../../api/catalog'
+import { CatalogRequestError, getItem, type ItemDetail } from '../../api/catalog'
 import { useAuth } from '../../auth/authContext'
 import { BackLink } from '../../components/Storefront/BackLink'
 import { useBackOriginState } from '../backNavigation'
 import { itemListPath, paths } from '../paths'
+import { useLoginPath } from '../useLoginPath'
+import { useSubmission } from '../useSubmission'
 import { FollowButton } from './FollowButton'
-import { FavoriteButton, ItemCards } from './ItemCards'
+import { FavoriteButton } from './ItemCards'
 import { ItemAudioSection } from './ItemAudioSection'
-import { ItemPhoto } from './ItemPhoto'
+import { ItemGallery } from './ItemGallery'
+import { ItemRecommendations } from './ItemRecommendations'
 import { itemCondition, prefectureName, shippingLabel, shippingMethod, yen } from './itemDisplay'
 import { useCatalogRequest } from './useCatalogRequest'
 import './catalog.css'
 
 function PurchasePanel({ item, ownItem }: { item: ItemDetail; ownItem: boolean }) {
   const { state } = useAuth()
-  const { pathname, search, hash } = useLocation()
-  const submission = useRef<AbortController | null>(null)
-  const [adding, setAdding] = useState(false)
+  const loginPath = useLoginPath()
+  const { pending: adding, submit } = useSubmission()
   const [added, setAdded] = useState(false)
   const [error, setError] = useState('')
   const sold = item.status === 'sold'
   const canAdd = !sold && !ownItem
-  const loginPath = `${paths.login}?${new URLSearchParams({ next: pathname + search + hash })}`
 
-  useEffect(() => () => submission.current?.abort(), [])
-
-  async function add() {
-    if (!canAdd || state.status !== 'ready' || submission.current) return
-    const controller = new AbortController()
-    const { signal } = controller
-    submission.current = controller
-    setAdding(true)
-    setError('')
-    try {
-      await addCartItem(item.id, state.firebaseUid, signal)
-      if (!signal.aborted) setAdded(true)
-    } catch (error) {
-      if (!signal.aborted) {
+  function add() {
+    if (!canAdd || state.status !== 'ready') return
+    return submit({
+      request: (signal) => {
+        setError('')
+        return addCartItem(item.id, state.firebaseUid, signal)
+      },
+      onSuccess: () => setAdded(true),
+      onError: (error) => {
         setError(error instanceof CartRequestError ? error.message : 'カートに追加できませんでした。もう一度お試しください。')
-      }
-    } finally {
-      submission.current = null
-      if (!signal.aborted) setAdding(false)
-    }
+      },
+    })
   }
 
   return (
@@ -134,81 +127,6 @@ function DetailSidebar({ item, ownItem }: { item: ItemDetail; ownItem: boolean }
   )
 }
 
-function CoViewedItems({ itemId, categoryId }: { itemId: string; categoryId: string | null }) {
-  const load = useCallback((signal: AbortSignal) => getCoViewedItems(itemId, signal), [itemId])
-  const { state } = useCatalogRequest(load)
-
-  if (state.status !== 'ready' || state.data.length === 0) return null
-
-  return (
-    <section className="detail-related" aria-labelledby="co-viewed-heading">
-      <h2 id="co-viewed-heading">一緒に見られる機材</h2>
-      <ItemCards items={state.data} categoryId={categoryId} />
-    </section>
-  )
-}
-
-function RelatedItems({ itemId, categoryId }: { itemId: string; categoryId: number }) {
-  const load = useCallback(async (signal: AbortSignal) => {
-    const page = await getItems(String(categoryId), null, signal, { limit: 5 })
-    return page.items.filter((item) => item.id !== itemId).slice(0, 4)
-  }, [itemId, categoryId])
-  const { state, retry } = useCatalogRequest(load)
-
-  return (
-    <section className="detail-related" aria-labelledby="related-heading">
-      <h2 id="related-heading">こちらの機材もチェック</h2>
-      <p>同じカテゴリーの機材を探す。</p>
-      {state.status === 'loading' && <p className="catalog-panel" role="status">関連商品を読み込み中…</p>}
-      {state.status === 'ready' && (state.data.length > 0
-        ? <ItemCards items={state.data} categoryId={String(categoryId)} />
-        : <p className="catalog-panel">関連商品はまだありません。</p>)}
-      {state.status === 'failed' && (
-        <div className="catalog-panel catalog-feedback">
-          <p role="alert">関連商品を取得できませんでした。</p>
-          <button className="store-button" type="button" onClick={retry}>再試行</button>
-        </div>
-      )}
-    </section>
-  )
-}
-
-function ItemGallery({ item }: { item: ItemDetail }) {
-  const [selection, setSelection] = useState(0)
-  const [failedUrls, setFailedUrls] = useState<string[]>([])
-  const urls = item.image_urls?.length ? item.image_urls : item.cover_image_url ? [item.cover_image_url] : []
-  const index = selection < urls.length ? selection : 0
-  const url = urls[index]
-
-  return (
-    <figure className="detail-photo">
-      <div className="detail-photo-frame">
-        <ItemPhoto src={url} className="catalog-photo" alt={`${item.title}の写真 ${index + 1}`} eager
-          onUnavailable={() => setFailedUrls((previous) => [...previous, url])} />
-        {item.status === 'sold' && <span className="catalog-photo-badge">売り切れ</span>}
-        {item.status === 'listed' && item.item_condition === 'new' && <span className="catalog-photo-badge">NEW</span>}
-      </div>
-      {urls.length > 1 && (
-        <ul className="detail-thumbnails" aria-label="商品写真の一覧">
-          {urls.map((photo, position) => (
-            <li key={photo}>
-              <button type="button" aria-label={`写真${position + 1}枚目を表示`} aria-pressed={position === index}
-                onClick={() => setSelection(position)}>
-                <ItemPhoto src={photo} className="detail-thumbnail" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <figcaption>
-        <span>{item.title}</span>
-        {url && !failedUrls.includes(url)
-          && <a href={url} target="_blank" rel="noreferrer">写真を拡大 ↗</a>}
-      </figcaption>
-    </figure>
-  )
-}
-
 function ItemInformation({ item, categoryId }: { item: ItemDetail; categoryId: string | null }) {
   const { state } = useAuth()
   const firebaseUid = state.status === 'ready' ? state.firebaseUid : null
@@ -238,8 +156,7 @@ function ItemInformation({ item, categoryId }: { item: ItemDetail; categoryId: s
         <ItemSpecifications item={item} sellerFirebaseUid={ownItem ? firebaseUid : null} />
         <DetailSidebar item={item} ownItem={ownItem} />
       </div>
-      <CoViewedItems itemId={item.id} categoryId={categoryId} />
-      <RelatedItems itemId={item.id} categoryId={item.category.id} />
+      <ItemRecommendations itemId={item.id} categoryId={item.category.id} originCategoryId={categoryId} />
     </article>
   )
 }

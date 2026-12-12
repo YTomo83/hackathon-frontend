@@ -1,6 +1,5 @@
-import { fireAuth } from '../firebase'
-import { getApiBaseUrl } from './baseUrl'
 import type { ItemPage } from './catalog'
+import { fetchAuthenticated } from './fetchAuthenticated'
 
 export type FollowedUser = {
   id: string
@@ -13,23 +12,13 @@ export class FollowRequestError extends Error {}
 async function requestFollow(
   path: string, method: 'GET' | 'PUT' | 'DELETE', firebaseUid: string, signal: AbortSignal, fallback: string,
 ) {
-  const baseUrl = getApiBaseUrl()
-  if (baseUrl === undefined) throw new FollowRequestError('APIのURLが設定されていません。')
-
-  const account = fireAuth.currentUser
-  const authError = 'ログインを確認できませんでした。もう一度ログインしてください。'
-  if (account?.uid !== firebaseUid) throw new FollowRequestError(authError)
-  const token = await account.getIdToken().catch(() => null)
-  signal.throwIfAborted()
-  if (!token || fireAuth.currentUser !== account) throw new FollowRequestError(authError)
-
-  const response = await fetch(`${baseUrl}/users/me${path}`, {
+  const response = await fetchAuthenticated(`/users/me${path}`, {
     method,
-    headers: { Authorization: `Bearer ${token}` },
+    firebaseUid,
+    createError: (message) => new FollowRequestError(message),
     cache: 'no-store',
     signal,
   })
-  if (fireAuth.currentUser !== account || response.status === 401) throw new FollowRequestError(authError)
   if (!response.ok) {
     const body: { error?: { message?: string } } | null = await response.json().catch(() => null)
     throw new FollowRequestError(body?.error?.message ?? fallback)

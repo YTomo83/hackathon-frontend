@@ -1,38 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { useCallback, useState } from 'react'
+import { Link } from 'react-router'
 import { FollowRequestError, getFollowStatus, setFollow } from '../../api/follows'
 import { useAuth } from '../../auth/authContext'
-import { paths } from '../paths'
+import { useLoginPath } from '../useLoginPath'
+import { useSubmission } from '../useSubmission'
 import { useCatalogRequest } from './useCatalogRequest'
 
 function SignedInFollowButton({ userId, firebaseUid }: { userId: string; firebaseUid: string }) {
   const load = useCallback((signal: AbortSignal) => getFollowStatus(userId, firebaseUid, signal), [userId, firebaseUid])
   const { state, retry } = useCatalogRequest(load)
-  const submission = useRef<AbortController | null>(null)
+  const { pending, submit } = useSubmission()
   const [updatedFollowing, setUpdatedFollowing] = useState<boolean | null>(null)
-  const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => () => submission.current?.abort(), [])
-
-  async function update(following: boolean) {
-    if (submission.current) return
-    const controller = new AbortController()
-    const { signal } = controller
-    submission.current = controller
-    setPending(true)
-    setError('')
-    try {
-      await setFollow(userId, following, firebaseUid, signal)
-      if (!signal.aborted) setUpdatedFollowing(following)
-    } catch (cause) {
-      if (!signal.aborted) {
+  function update(following: boolean) {
+    return submit({
+      request: (signal) => {
+        setError('')
+        return setFollow(userId, following, firebaseUid, signal)
+      },
+      onSuccess: () => setUpdatedFollowing(following),
+      onError: (cause) => {
         setError(cause instanceof FollowRequestError ? cause.message : 'フォロー状態を更新できませんでした。')
-      }
-    } finally {
-      submission.current = null
-      if (!signal.aborted) setPending(false)
-    }
+      },
+    })
   }
 
   if (state.status === 'loading') return <p role="status">フォロー状態を確認中…</p>
@@ -61,13 +52,12 @@ function SignedInFollowButton({ userId, firebaseUid }: { userId: string; firebas
 
 export function FollowButton({ userId }: { userId: string }) {
   const { state } = useAuth()
-  const { pathname, search, hash } = useLocation()
+  const loginPath = useLoginPath()
 
   if (state.status === 'signedOut') {
-    const query = new URLSearchParams({ next: pathname + search + hash })
     return (
       <div className="follow-control">
-        <Link className="store-button store-button--accent" to={`${paths.login}?${query}`}>フォロー</Link>
+        <Link className="store-button store-button--accent" to={loginPath}>フォロー</Link>
       </div>
     )
   }

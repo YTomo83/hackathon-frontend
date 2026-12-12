@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { generatePath, Link } from 'react-router'
 import { CartRequestError, getCart, removeCartItem } from '../../api/cart'
 import type { ItemSummary } from '../../api/catalog'
@@ -9,37 +9,28 @@ import { ItemPhoto } from '../catalog/ItemPhoto'
 import { yen } from '../catalog/itemDisplay'
 import { useCatalogRequest } from '../catalog/useCatalogRequest'
 import { itemListPath, paths } from '../paths'
+import { useSubmission } from '../useSubmission'
 import './cart.css'
 
 function CartItem({ item, firebaseUid, onRemove }: {
   item: ItemSummary; firebaseUid: string; onRemove: (item: ItemSummary) => void
 }) {
-  const submission = useRef<AbortController | null>(null)
-  const [removing, setRemoving] = useState(false)
+  const { pending: removing, submit } = useSubmission()
   const [error, setError] = useState('')
   const sold = item.status === 'sold'
   const backOrigin = useBackOriginState()
 
-  useEffect(() => () => submission.current?.abort(), [])
-
-  async function remove() {
-    if (submission.current) return
-    const controller = new AbortController()
-    const { signal } = controller
-    submission.current = controller
-    setRemoving(true)
-    setError('')
-    try {
-      await removeCartItem(item.id, firebaseUid, signal)
-      if (!signal.aborted) onRemove(item)
-    } catch (error) {
-      if (!signal.aborted) {
+  function remove() {
+    return submit({
+      request: (signal) => {
+        setError('')
+        return removeCartItem(item.id, firebaseUid, signal)
+      },
+      onSuccess: () => onRemove(item),
+      onError: (error) => {
         setError(error instanceof CartRequestError ? error.message : '商品を削除できませんでした。もう一度お試しください。')
-      }
-    } finally {
-      submission.current = null
-      if (!signal.aborted) setRemoving(false)
-    }
+      },
+    })
   }
 
   return (

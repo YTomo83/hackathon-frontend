@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
-import { ItemPublishError } from '../../api/catalog'
+import { useState } from 'react'
 import { updateItemAudio } from '../../api/itemAudio'
+import { ItemPublishError } from '../../api/itemPublishing'
 import { AudioFilePicker, AudioPlayer } from '../../components/ItemAudio/ItemAudio'
 import { useAudioAttachment } from '../../components/ItemAudio/useAudioAttachment'
+import { useSubmission } from '../useSubmission'
 
 function ItemAudioEditor({ itemId, firebaseUid, hasAudio, onChange }: {
   itemId: string
@@ -11,34 +12,26 @@ function ItemAudioEditor({ itemId, firebaseUid, hasAudio, onChange }: {
   onChange: (url: string | null) => void
 }) {
   const audio = useAudioAttachment()
-  const [saving, setSaving] = useState(false)
+  const { pending: saving, submit } = useSubmission()
   const [status, setStatus] = useState('')
-  const submission = useRef<AbortController | null>(null)
 
-  useEffect(() => () => submission.current?.abort(), [])
-
-  async function save(file: File | null) {
-    if (submission.current) return
-    const controller = new AbortController()
-    submission.current = controller
-    setSaving(true)
-    setStatus('')
-    audio.setError('')
-    try {
-      const url = await updateItemAudio(itemId, firebaseUid, file, controller.signal)
-      if (controller.signal.aborted) return
-      onChange(url)
-      audio.clear()
-      setStatus(file ? '音源を公開しました。' : '音源を削除しました。')
-    } catch (error) {
-      if (!controller.signal.aborted) {
+  function save(file: File | null) {
+    return submit({
+      request: (signal) => {
+        setStatus('')
+        audio.setError('')
+        return updateItemAudio(itemId, firebaseUid, file, signal)
+      },
+      onSuccess: (url) => {
+        onChange(url)
+        audio.clear()
+        setStatus(file ? '音源を公開しました。' : '音源を削除しました。')
+      },
+      onError: (error) => {
         audio.setError(error instanceof ItemPublishError
           ? error.message : '更新結果を確認できませんでした。商品詳細を再読み込みしてください。')
-      }
-    } finally {
-      submission.current = null
-      if (!controller.signal.aborted) setSaving(false)
-    }
+      },
+    })
   }
 
   return (
